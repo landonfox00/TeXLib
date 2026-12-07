@@ -6,6 +6,29 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **`show-section = false` keeps the section number off a document.** A set
+  `course-section` is still printed by default, on the exam cover, the quiz
+  header and every `\GetTermSection` header. Given as a class option, the new
+  key hides it for one document, such as a common final written for every
+  section; set in `coursemeta.tex`, it hides it for a whole course. The quiz
+  header now asks the same question, so a quiz with no `course-section` no
+  longer prints a bare "Section". `\IfShowSectionTF{yes}{no}` is the test, for
+  a document that prints the section itself.
+
+- **`header-depth` sets how deep the lecture-notes header follows the
+  outline.** `header-depth = section` keeps the top-right header on the
+  current section, and `subsection` stops it there. Unset, or
+  `subsubsection`, keeps the header as it was. A value the class does not know
+  is reported and treated as unset. Set it as a class option for one set of
+  notes or in `coursemeta.tex` for a course.
+
+- **`\shuffle[choices]`: shuffle the multiple-choice options, not the
+  problems.** Every problem stays where it was authored in every version, and
+  each multiple-choice problem's options are shuffled (and `[choose=m]`
+  selects) as under `\shuffle`. Problem order and option order can now be
+  switched apart: `\shuffle` for both, `\shuffle[pages]` for pages and options,
+  `\shuffle[choices]` for options alone, no `\shuffle` for neither.
+
 - **An instructor's copy is the student copy with ink added.** In an
   inline-key document (`\keylayout{inline}`, the default) the grading footer,
   the rubric and common errors under an answer, now has its room in every

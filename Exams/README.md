@@ -156,6 +156,11 @@ Plus all `course-metadata` keys (`course-title`, `course-section`,
 `institution`, `term`, …) — set them in `coursemeta.tex` once and
 never again.
 
+`show-section = false` keeps a set `course-section` off the cover. Give it as
+a class option for one exam (a common final written for every section) or in
+`coursemeta.tex` for a whole course. Quizzes and the other classes that print
+the section honour it too.
+
 ### Build flags (TeXLib unified CLI)
 
 `\ifsolutions`, `\ifkey`, `\if@autoexam@rubric`, `\if@autoexam@versioned`.
@@ -231,7 +236,10 @@ randomly picks one matching problem (per version, deterministically).
 
 `\shuffle` / `\byversion{A}{B}{C}` — control
 per-version shuffling (problem order + each MC problem's options) and
-version-specific content.
+version-specific content. `\shuffle[pages]` moves whole pages instead of single
+problems, and `\shuffle[choices]` keeps every problem in its authored place and
+shuffles only the MC options. Without `\shuffle`, problems and options keep
+their authored order.
 
 ### Lua engine: randomization & math
 

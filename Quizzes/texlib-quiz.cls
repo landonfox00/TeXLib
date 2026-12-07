@@ -182,7 +182,10 @@
 	% and shows on both leaves. Same word as the title block uses, deliberately.
 	% \@quiz@keymark is empty under \TeXLibGhostInk (texlib-solutions.sty), the
 	% parity check that draws none of a key's ink.
-	\firstpageheader{\bfseries Section~\GetCourseSection\@quiz@keymark}{}{Name:\ \underline{\hspace{2.5in}}}%
+	% The section is printed only when one is set and show-section allows it
+	% (texlib-coursemeta.sty); before that toggle an unset section printed a
+	% bare "Section".
+	\firstpageheader{\bfseries\IfShowSectionTF{Section~\GetCourseSection}{}\@quiz@keymark}{}{Name:\ \underline{\hspace{2.5in}}}%
 	% Footer L: full course name via the shared \GetCourse ("Math 181 Calculus I").
 	\firstpagefooter{\GetCourse}{\thepage\ of \pageref{LastPage}}{\GetInstitution}%
 	\runningheader{\bfseries\GetQuizTitle\@quiz@keymark}{}{Name:\ \underline{\hspace{2.5in}}}%

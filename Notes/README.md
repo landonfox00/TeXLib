@@ -91,6 +91,7 @@ Options are passed through to `article`.
 | `unit-number`   | Unit/lecture number                              |
 | `unit-title`    | Title of this document                           |
 | `unit-overview` | Optional abstract; rendered after `\maketitle`   |
+| `header-depth`  | How deep the top-right header follows the outline: `section`, `subsection`, or `subsubsection` (the default). Set it in `coursemeta.tex` to apply it to a whole course. |
 
 The bare aliases `number`, `title`, `overview` continue to work for
 backward compatibility — they point at the same storage as the

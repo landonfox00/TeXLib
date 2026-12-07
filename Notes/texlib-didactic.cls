@@ -193,10 +193,39 @@
 % unnumbered subsubsection would show a bogus "2.1.0" instead of leaving its
 % parent subsection showing. Raise secnumdepth to 3 to get "2.1.4 <title>" in
 % both the header and the document body.
+%
+% header-depth (texlib-coursemeta.sty) stops the header at a shallower level:
+%   header-depth = section        the header names the section only
+%   header-depth = subsection     sections and subsections
+%   header-depth = subsubsection  every numbered level (the default when unset)
+% Set it as a class option for one set of notes or in coursemeta.tex for a
+% course. It is read when each mark is made, so either place works.
+\ExplSyntaxOn
+\int_new:N \l__didactic_hdepth_int
+\cs_new_protected:Npn \__didactic_if_header_depth:nn #1 #2 {
+	\str_case_e:nnF { \str_lowercase:f { \GetHeaderDepth } }
+		{
+			{ section }       { \int_set:Nn \l__didactic_hdepth_int { 1 } }
+			{ subsection }    { \int_set:Nn \l__didactic_hdepth_int { 2 } }
+			{ subsubsection } { \int_set:Nn \l__didactic_hdepth_int { 3 } }
+			{ }               { \int_set:Nn \l__didactic_hdepth_int { 3 } }
+		}
+		{
+			\int_set:Nn \l__didactic_hdepth_int { 3 }
+			\ClassWarningNoLine { didactic }
+				{ header-depth~=~`\GetHeaderDepth'~is~not~section,~subsection~
+				  or~subsubsection;~using~subsubsection }
+		}
+	\int_compare:nNnF { \l__didactic_hdepth_int } < { #1 } { #2 }
+}
+\cs_new_eq:NN \texlib@ifheaderdepth \__didactic_if_header_depth:nn
+\ExplSyntaxOff
 \renewcommand{\sectionmark}[1]{\markright{\thesection\ #1}}
-\renewcommand{\subsectionmark}[1]{\markright{\thesubsection\ #1}}
+\renewcommand{\subsectionmark}[1]{%
+	\texlib@ifheaderdepth{2}{\markright{\thesubsection\ #1}}}
 \renewcommand{\subsubsectionmark}[1]{%
-	\ifnum\c@secnumdepth>\tw@ \markright{\thesubsubsection\ #1}\fi}
+	\texlib@ifheaderdepth{3}{%
+		\ifnum\c@secnumdepth>\tw@ \markright{\thesubsubsection\ #1}\fi}}
 % tocloft marks the TOC pages \MakeUppercase{\contentsname} ("CONTENTS");
 % every other mark in this header is title-case, so drop the uppercasing.
 \renewcommand{\cftmarktoc}{\@mkboth{\contentsname}{\contentsname}}

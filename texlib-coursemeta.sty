@@ -57,6 +57,16 @@
 \meta_create_var:nn { course-number }  { CourseNumber }
 \meta_create_var:nn { course-title }   { CourseTitle }
 \meta_create_var:nn { course-section } { CourseSection }
+% Whether a set course-section is printed (the exam cover, the quiz header and
+% every other \GetTermSection site). Unset means yes, so a course with a section
+% keeps printing it; `false' (or no / off) hides it for one document or, set in
+% coursemeta.tex, for a whole course -- e.g. a common final written for every
+% section, or a course whose papers are not sorted back by TA section.
+\meta_create_var:nn { show-section }   { ShowSection }
+% How deep the lecture notes' right header follows the outline: section,
+% subsection or subsubsection. Unset behaves as subsubsection (a numbered
+% subsubsection only; see didactic.cls), which is the historical behaviour.
+\meta_create_var:nn { header-depth }   { HeaderDepth }
 \meta_create_var:nn { course-room }    { CourseRoom }
 \meta_create_var:nn { lecture-days }   { LectureDays }
 \meta_create_var:nn { lecture-times }  { LectureTimes }
@@ -220,15 +230,29 @@
 		{ #3 }
 }
 
+% \IfShowSectionTF{yes}{no} -- yes when a course-section is set AND show-section
+% does not turn it off. Every site that prints the section asks this, so the one
+% key governs the exam cover, the quiz header and the term/section headers alike.
+\str_new:N \l__meta_showsec_str
+\NewDocumentCommand{\IfShowSectionTF}{ +m +m }{
+	\IfMetaSet{course-section}{
+		\str_set:Ne \l__meta_showsec_str
+			{ \str_lowercase:f { \tl_use:c { g__meta_show-section_tl } } }
+		\str_case:VnF \l__meta_showsec_str
+			{ { false } { #2 } { no } { #2 } { off } { #2 } }
+			{ #1 }
+	}{ #2 }
+}
+
 % \GetTermSection -- shared right-header content for the term-keyed classes
 % (syllabus, pset, report-card, autoexam): the term, then "Section <n>" when a
-% course-section is set. Either part is omitted when empty, with a single space
-% between them only when both are present.
+% course-section is set and show-section allows it. Either part is omitted when
+% empty, with a single space between them only when both are present.
 \tl_new:N \l__meta_termsec_tl
 \NewDocumentCommand{\GetTermSection}{}{
 	\tl_set:Ne \l__meta_termsec_tl { \GetTerm }
 	\tl_if_blank:VF \l__meta_termsec_tl { \tl_use:N \l__meta_termsec_tl }
-	\IfMetaSet{course-section}{
+	\IfShowSectionTF{
 		\tl_if_blank:VF \l__meta_termsec_tl { \space }
 		Section~\GetCourseSection
 	}{}
