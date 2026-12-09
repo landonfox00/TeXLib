@@ -503,6 +503,14 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
 
 ### Fixed
 
+- **A tall one-line part answer covered the question above it.** In an inline
+  key, a `{partsolution}` set on its header's line (`texlib_keyfit.runin`) kept
+  its natural height, so a boxed answer or a fraction rose past the one line of
+  height the overlay assumes, and its tint painted over the lower edge of the
+  question. `\@partsol@stack` now lowers that line as it lowers a body with no
+  header. `test_solution_inline_parity.py` draws a fraction under a question
+  with descenders: the key lost 52 px of the question before this fix.
+
 - **A tagged notes build logged two tagpdf errors for every challenge whose
   hidden solution ends on a display.** In `{challenge}`, `{challenge*}` and
   `{exercise}` a `\solution`, `\answer` or `\pf` opens a box that takes the
