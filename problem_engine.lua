@@ -264,7 +264,9 @@ autoexam_shuffle_pages = false  -- set true by \shuffle in the preamble
 -- Granularity of that shuffle: 'problems' (the default -- every problem is
 -- movable, the authored per-page COUNTS are refilled in the new order) or
 -- 'pages' (\shuffle[pages] -- each authored page keeps its own problems, in
--- their authored order, and the PAGE BLOCKS are permuted).  Page mode is what
+-- their authored order, and the PAGE BLOCKS are permuted) or 'choices'
+-- (\shuffle[choices] -- problems stay in authored order and only each
+-- multiple-choice problem's options are shuffled).  Page mode is what
 -- an exam wants when a page was laid out to fit: problem-level shuffling can
 -- land two full-page problems in one page's two slots and overflow it, while
 -- permuting whole pages cannot change any page's contents.
@@ -1751,7 +1753,9 @@ function pbank_emit_section(partno)   -- `partno` arg unused; see pbank_emit_par
 			end
 		else
 			for _, pg in ipairs(pages) do page_sizes[#page_sizes + 1] = #pg end
-			if autoexam_shuffle_pages then
+			-- 'choices' grain: options shuffle (resolve_mc_order), problems
+			-- keep their authored order.
+			if autoexam_shuffle_pages and autoexam_shuffle_grain ~= 'choices' then
 				order = problem_shuffle.permute(run, seed)
 			else
 				for i = 1, #run do order[i] = i end
@@ -1935,12 +1939,16 @@ function set_autoexam_shuffle_pages()
 end
 
 -- set_autoexam_shuffle_grain(grain)
---   Called by \shuffle[<grain>].  Anything other than the literal 'pages'
---   keeps the default problem-level grain, so a typo degrades to the
---   documented behaviour rather than to no shuffle at all.
+--   Called by \shuffle[<grain>].  'pages' and 'choices' select those grains;
+--   anything else keeps the default problem-level grain, so a typo degrades to
+--   the documented behaviour rather than to no shuffle at all.
 function set_autoexam_shuffle_grain(grain)
 	autoexam_shuffle_pages = true
-	autoexam_shuffle_grain = (grain == 'pages') and 'pages' or 'problems'
+	if grain == 'pages' or grain == 'choices' then
+		autoexam_shuffle_grain = grain
+	else
+		autoexam_shuffle_grain = 'problems'
+	end
 end
 
 -- ============================================================

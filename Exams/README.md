@@ -156,6 +156,11 @@ Plus all `course-metadata` keys (`course-title`, `course-section`,
 `institution`, `term`, …) — set them in `coursemeta.tex` once and
 never again.
 
+`show-section = false` keeps a set `course-section` off the cover. Give it as
+a class option for one exam (a common final written for every section) or in
+`coursemeta.tex` for a whole course. Quizzes and the other classes that print
+the section honour it too.
+
 ### Build flags (TeXLib unified CLI)
 
 `\ifsolutions`, `\ifkey`, `\if@autoexam@rubric`, `\if@autoexam@versioned`.
@@ -231,7 +236,10 @@ randomly picks one matching problem (per version, deterministically).
 
 `\shuffle` / `\byversion{A}{B}{C}` — control
 per-version shuffling (problem order + each MC problem's options) and
-version-specific content.
+version-specific content. `\shuffle[pages]` moves whole pages instead of single
+problems, and `\shuffle[choices]` keeps every problem in its authored place and
+shuffles only the MC options. Without `\shuffle`, problems and options keep
+their authored order.
 
 ### Lua engine: randomization & math
 
@@ -420,6 +428,31 @@ beneath the choices instead; it stays reachable, so inverse search lands on the
 page). Affects only shown MC solutions (`\ifsolutions`); the free-response
 solution box is inverse-searchable in both layouts.
 
+### Checks, recall blanks, written answers (`texlib-examaids.sty`)
+
+Loaded by `autoexam`, `quiz`, `bank` and `didactic`, so a bank problem that uses
+one works in each. A sample is `examples/fixtures/Exams/exam-aids-review.tex`.
+
+`\checkanswer[prompt]`
+A line after a part: "☐ **Check your answer.** prompt". Without a prompt it
+says "Substitute your answer back into the original problem." It carries no
+points and prints in every copy. `check-answers = false` turns every prompt
+off: give it as a class option to an exam built from the same bank as its
+review (`exam-aids-exam.tex`), or in `coursemeta.tex` for a course.
+
+`\recallblank[width]{answer}`
+A blank to fill from memory, such as a formula. The student copy has the rule;
+a key has the answer on it. The blank is the same size in every copy (1.5 times
+the answer plus 1em, at least 2cm, unless `[width]` is given), so a key keeps
+the student copy's lines. `\texlibrecallcolor` colors the answer.
+
+`\essaylines[spacing]{n}`
+`n` ruled lines across the text, for an answer in sentences ("explain FOIL to a
+child"). The model answer and its `\rubric` lines go in the problem's
+`{solution}` as usual. A compact key (`\keylayout{compact}`) drops the lines; an
+inline key keeps them and sets the answer after them. The spacing defaults to
+`\texlibessayspacing` (0.33in).
+
 ### Smart columns
 
 `\begin{problems} ... \end{problems}`
@@ -500,6 +533,13 @@ the "k of n" footer.
 
 `\scorepage[questions]`
 Add a final scoring page (defaults to 20 questions).
+
+`\scorepage*[questions]`
+The same page in the instructor's copy only: a blank grading table, one row per
+question, for tallying a paper's score. Put it after `\end{problems}`. The
+student copy and the `solutions` key leave it out, so they have one page fewer
+than the instructor's copy. A document with `\scorepage*` gets an instructor
+variant on a default build even when it has no `\rubric`.
 
 ### Tools / inline figures
 

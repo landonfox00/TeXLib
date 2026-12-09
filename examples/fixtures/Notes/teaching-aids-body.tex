@@ -1,0 +1,107 @@
+% Shared body of teaching-aids.tex (every aid on) and teaching-aids-off.tex
+% (every aid switched off by class option). Not an entry of its own.
+\begin{document}
+\maketitle
+
+\labeledsection{5.4}{Logarithmic Functions}
+
+\begin{whycare}
+	Half-lives, pH, decibels and the Richter scale are all logarithms. Each one asks the same question: what power do I raise the base to? WHYCAREMARK
+\end{whycare}
+
+\begin{ataglance}
+	\begin{itemize}
+		\keyitem{def:log}{what $\log_b x$ means.}
+		\keyitem{prop:inverse}{$\log_b$ and $b^x$ undo each other.}
+		\keyitem{thm:product}{a log turns a product into a sum.}
+	\end{itemize}
+	GLANCEMARK
+\end{ataglance}
+
+\begin{inarush}
+	If you read nothing else in this section, read these and do the exercise at the end.
+	\begin{itemize}
+		\keyitem{def:log}{switching between exponential and logarithmic form.}
+		\keyitem{thm:product}{the product rule.}
+		\item \cref{exer:solve}, which uses both.
+	\end{itemize}
+	RUSHMARK
+\end{inarush}
+
+\begin{definition}\label{def:log}
+	Let $b > 0$ with $b \neq 1$. For $x > 0$, the \term{logarithm} of $x$ with base $b$ is the number $y$ such that $b^y = x$. We write $y = \log_b x$.\why{log-base}
+\end{definition}
+
+The base cannot be $1$, because every power of $1$ is $1$.\why{log-base}
+
+\skipto{thm:product}
+\skipto[Already know the inverse identities? Go to SKIPMARK]{exer:solve}
+
+\begin{proposition}[Inverse identities]\label{prop:inverse}
+	For every real $x$, $\log_b(b^x) = x$, and for every $x > 0$, $b^{\log_b x} = x$.
+	\slogan{A log asks for the exponent; an exponent answers it. SLOGANINMARK}
+\end{proposition}
+
+\begin{theorem}[Product rule]\label{thm:product}
+	For $x, y > 0$, $\log_b(xy) = \log_b x + \log_b y$.
+\end{theorem}
+\slogan{The log of a product is the sum of the logs. SLOGANAFTERMARK}
+
+To add $\frac{1}{2}$ and $\frac{1}{3}$ we first rewrite both over $6$.\why{common-denominator} The same idea comes back when we combine logarithms with different bases.\why{common-denominator}
+
+\begin{example}
+	Write $\log_2 8 = 3$ in exponential form.
+
+	\solution $2^3 = 8$.
+\end{example}
+
+\newpage
+
+\subsection{Practice}
+
+Adding rational expressions needs a common denominator too.\why{common-denominator}
+
+\begin{exercise}\label{exer:solve}
+	Solve $\log_3(x) + \log_3(x - 8) = 2$.
+	\checkanswer[CHECKMARK Make sure each log in the original equation is defined at your $x$.]
+
+	\solution By the product rule, $\log_3(x(x-8)) = 2$, so $x^2 - 8x = 9$ and $x = 9$ or $x = -1$. Only $x = 9$ makes both logs defined.
+\end{exercise}
+
+\begin{exercise}
+	Solve $2^{x+1} = 16$.
+	\checkanswer
+
+	\solution $2^{x+1} = 2^4$, so $x = 3$.
+\end{exercise}
+
+\begin{exercise}
+	Fill in the blanks from memory. RECALLMARK
+	\begin{enumerate}
+		\item $\log_b(xy) = $ \recallblank{$\log_b x + \log_b y$}
+		\item $\log_b\!\left(\frac{x}{y}\right) = $ \recallblank{$\log_b x - \log_b y$}
+		\item $\log_b(x^r) = $ \recallblank{$r \log_b x$}
+		\item The change-of-base formula: $\log_b x = $ \recallblank[4cm]{$\dfrac{\ln x}{\ln b}$}
+	\end{enumerate}
+\end{exercise}
+
+\begin{exercise}
+	In two or three sentences, explain to a friend who missed class why $\log_b 1 = 0$ for every base $b$. ESSAYMARK
+	\essaylines{5}
+
+	\solution Since $\log_b 1$ is the power of $b$ that gives $1$, and $b^0 = 1$ for every allowed base, $\log_b 1 = 0$.
+\end{exercise}
+
+\begin{whyappendix}
+	\begin{whyentry}{common-denominator}{Why do fractions need a common denominator? WHYENTRYMARK}
+		A denominator says what size the pieces are. Halves and thirds are different sizes, so $1$ half and $1$ third are not $2$ of anything. Cut both into sixths and they are $3$ sixths and $2$ sixths, which is $5$ sixths.
+	\end{whyentry}
+	\begin{whyentry}{log-base}{Why can't the base of a logarithm be $1$, $0$ or negative?}
+		Every power of $1$ is $1$, so $\log_1 5$ would ask for a power that does not exist. A base of $0$ fails the same way, and a negative base gives no real value for powers such as $\frac{1}{2}$.
+	\end{whyentry}
+	\begin{whyentry}{never-asked}{An entry this document never asks for. UNUSEDWHYMARK}
+		It is not printed.
+	\end{whyentry}
+\end{whyappendix}
+
+\end{document}

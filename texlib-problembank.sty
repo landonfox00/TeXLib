@@ -149,6 +149,11 @@
 % authored as "two short problems" can receive two full-page ones and overflow;
 % at page grain no page's contents ever change, so a paper that fits in one
 % version fits in all of them.  MC option shuffling is on either way.
+%   \shuffle[choices] choices only — every problem stays where it was authored
+%                     and only each MC problem's options are shuffled (and
+%                     [choose=m] selects), so the versions differ in option
+%                     order and random values but never in problem order.
+% Leave \shuffle out altogether for authored problem AND option order.
 \NewDocumentCommand{\shuffle}{O{problems}}{%
 	\pbank@lua{set_autoexam_shuffle_grain('\luaescapestring{#1}')}%
 }

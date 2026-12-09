@@ -1,0 +1,11 @@
+% Feature fixture: teaching-aids.tex with every aid switched off by class option.
+% Each key can be set the same way in coursemeta.tex for a whole course. What
+% stays: the definitions, results, exercises, blanks and lines. What goes:
+% slogans, the three boxes, the "(why?)" links and the appendix (nothing asks
+% for an entry), and the "Check your answer" lines.
+\documentclass[
+	unit = Unit, unit-number = 5, unit-title = {Teaching Aids (all off)},
+	slogans = false, at-a-glance = false, why-care = false, in-a-rush = false,
+	why-links = false, check-answers = false,
+]{didactic}
+\input{teaching-aids-body}

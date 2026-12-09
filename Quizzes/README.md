@@ -201,10 +201,13 @@ The same `\mbb` / `\mrm` / `\mcal` / `\dd` / `\abs` / `\lrp` / `\lrb` /
 
 | Position           | Content                          |
 |--------------------|----------------------------------|
-| First-page header  | left: `\GetCourse` · right: `Name: ___` |
-| Running header     | same                             |
-| First-page footer  | left: `Section <n>` · right: `\GetInstitution` |
+| First-page header  | left: `Section <n>` · right: `Name: ___` |
+| Running header     | left: quiz title · right: `Name: ___` |
+| First-page footer  | left: `\GetCourse` · center: page · right: `\GetInstitution` |
 | Running footer     | same                             |
+
+The section appears only when `course-section` is set and `show-section` is
+not `false`.
 
 ### Backward-compat aliases
 

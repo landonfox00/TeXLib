@@ -412,6 +412,21 @@
 				\use:x { \exp_not:N \newtheorem { \exp_not:n {#1} }
 					[ \l__texlib_thm_master_tl ] { \l__texlib_thm_label_tl } }
 			}
+			% A name for \cref. cleveref knows theorem, definition, example and
+			% a few more by default, not exercise, challenge or procedure, and
+			% "\cref{exer:x}" printed "??" with a "reference format undefined"
+			% warning. An accessible build reaches \cref through zref-clever,
+			% where \crefname is a warning (texlib-crossref.sty), so it is skipped.
+			\ifdefined\TeXLibAccessibleMode\else
+				\cs_if_exist:NT \crefname {
+					\use:x {
+						\exp_not:N \crefname { \exp_not:n {#1} }
+							{ \l__texlib_thm_label_tl } { \l__texlib_thm_label_tl s }
+						\exp_not:N \Crefname { \exp_not:n {#1} }
+							{ \l__texlib_thm_label_tl } { \l__texlib_thm_label_tl s }
+					}
+				}
+			\fi
 			% Unnumbered twin (same style; no \theoremstyle change in between).
 			% Guarded: under tagging on TeX Live 2026, the latex-lab amsthm
 			% support auto-defines the `<name>*` twin when \newtheorem declares

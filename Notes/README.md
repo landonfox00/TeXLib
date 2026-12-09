@@ -91,6 +91,7 @@ Options are passed through to `article`.
 | `unit-number`   | Unit/lecture number                              |
 | `unit-title`    | Title of this document                           |
 | `unit-overview` | Optional abstract; rendered after `\maketitle`   |
+| `header-depth`  | How deep the top-right header follows the outline: `section`, `subsection`, or `subsubsection` (the default). Set it in `coursemeta.tex` to apply it to a whole course. |
 
 The bare aliases `number`, `title`, `overview` continue to work for
 backward compatibility — they point at the same storage as the
@@ -133,6 +134,65 @@ If `overview` is set, an abstract follows.
 `\GetUnitTitle` — expands to "Lecture 1: Real Numbers" or only the title if `number` is empty.
 
 `\GetUnitType` / `\GetUnitNumber` / `\GetOverview` — direct getters.
+
+`\term{word}` — marks the word a definition defines, in bold. Restyle every
+term at once with `\renewcommand{\texlibtermstyle}[1]{...}`. Also in `pset`
+and `report-card`, which load the same utilities.
+
+### Reading aids (`texlib-pedagogy.sty`)
+
+Each aid has an on/off key. Set it to `false` as a class option to turn the aid
+off in one set of notes, or in `coursemeta.tex` to turn it off for a course. An
+aid that is off prints nothing and leaves no space. A full sample is
+`examples/fixtures/Notes/teaching-aids.tex`; `teaching-aids-off.tex` is the
+same body with every aid off.
+
+| Aid | Key |
+|-----|-----|
+| `\slogan` | `slogans` |
+| `{ataglance}` | `at-a-glance` |
+| `{whycare}` | `why-care` |
+| `{inarush}`, `\skipto` | `in-a-rush` |
+| `\why` | `why-links` |
+| `\checkanswer` | `check-answers` |
+
+`\slogan{text}` — a result in words, one centered italic line. Put it as the
+last line inside the result's box or straight after the box.
+`\texlibslogan` restyles every slogan.
+
+`\begin{ataglance}[title] ... \end{ataglance}` — the section's results, listed
+where it starts (gray box, "At a glance"). `\begin{whycare}[title]` — what the
+section is for (orange box, "Why care?"). `\begin{inarush}[title]` — what a
+reader with no time cannot skip (teal box, "In a rush?"). The optional argument
+replaces the title. A box's body is read whole before it is set, so verbatim
+does not work inside one.
+
+`\keyitem{label}{text}` — a list item that names a labelled result, links to
+it and gives its page: "**Theorem 5.4.3** – text ... p. 2". For the lists in
+the boxes above.
+
+`\skipto[lead]{label}` — one line, set to the right: "In a rush? Skip to
+Theorem 5.4.3 (p. 2)." The optional lead replaces "In a rush? Skip to".
+
+`\why{key}` — a small "(why?)" link to the appendix entry for `key`. The entries:
+
+```latex
+\begin{whyappendix}[Why?]
+    \begin{whyentry}{common-denominator}{Why do fractions need a common denominator?}
+        ...
+    \end{whyentry}
+\end{whyappendix}
+```
+
+Keep a course's entries in one file and `\input` it at the end of every unit.
+Only the entries the unit asks for are printed, each ending with links back to
+the pages that asked ("Back to pages 2, 3."), and a unit that asks for none
+prints no appendix. `\whyshowall` before the appendix prints every entry, for a
+handout of them all. The back links settle on the second pass, like any
+`\pageref`.
+
+`\checkanswer`, `\recallblank` and `\essaylines` are the exam aids; see
+`Exams/README.md`. The notes have them too, so an exercise can use one.
 
 ### Environments
 

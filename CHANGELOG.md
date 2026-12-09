@@ -6,6 +6,66 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **`\term{word}` marks the word a definition defines.** It sets the word in
+  bold, and `\texlibtermstyle` restyles every term at once. Defined in
+  `texlib-utilities.sty`, so `didactic`, `pset` and `report-card` have it; a
+  document that defines its own `\term` keeps it.
+
+- **`\scorepage*` puts a blank grading table in the instructor's copy
+  only.** It is `\scorepage`'s page, left out of the student copy and the
+  `solutions` key, and it counts as a rubric for the variant planner, so a
+  default build makes the instructor's copy that carries it. The page parity
+  check (`\TeXLibGhostInk`) skips it, since it is a page the student copy does
+  not have.
+
+- **Reading aids for lecture notes (`texlib-pedagogy.sty`, loaded by
+  `didactic`).** `\slogan{...}` states a result in words under it. Three boxes
+  open a section: `{ataglance}` (its results), `{whycare}` (what it is for) and
+  `{inarush}` (what a reader in a hurry cannot skip), with `\keyitem{label}{text}`
+  for a linked list of results and `\skipto{label}` for a one-line skip.
+  `\why{key}` prints a small "(why?)" link into a `{whyappendix}` of
+  `{whyentry}` answers; an appendix prints only the entries its document asks
+  for, each with links back to the pages that asked. Each aid has a key in
+  `texlib-coursemeta.sty` (`slogans`, `at-a-glance`, `why-care`, `in-a-rush`,
+  `why-links`), on unless set to `false` as a class option or in
+  `coursemeta.tex`; an aid that is off prints nothing.
+
+- **Exam and review aids (`texlib-examaids.sty`, loaded by `autoexam`, `quiz`,
+  `bank` and `didactic`).** `\checkanswer[prompt]` asks for a check after a
+  part, with no points; `check-answers = false` drops every prompt, so a bank
+  problem can carry one for the review and print without it on the exam.
+  `\recallblank[width]{answer}` is a blank to fill from memory, the same size in
+  every copy, with the answer on it in a key. `\essaylines[spacing]{n}` rules
+  `n` lines for an answer in sentences; a compact key drops them.
+
+- **The default exam instructions say that answers do not propagate between
+  parts.** `autoexam-instructions.tex` has the line "Answers will not
+  propagate for multipart questions." after the partial-credit item. A course
+  with its own `exam-instructions-file` is unchanged.
+
+- **`show-section = false` keeps the section number off a document.** A set
+  `course-section` is still printed by default, on the exam cover, the quiz
+  header and every `\GetTermSection` header. Given as a class option, the new
+  key hides it for one document, such as a common final written for every
+  section; set in `coursemeta.tex`, it hides it for a whole course. The quiz
+  header now asks the same question, so a quiz with no `course-section` no
+  longer prints a bare "Section". `\IfShowSectionTF{yes}{no}` is the test, for
+  a document that prints the section itself.
+
+- **`header-depth` sets how deep the lecture-notes header follows the
+  outline.** `header-depth = section` keeps the top-right header on the
+  current section, and `subsection` stops it there. Unset, or
+  `subsubsection`, keeps the header as it was. A value the class does not know
+  is reported and treated as unset. Set it as a class option for one set of
+  notes or in `coursemeta.tex` for a course.
+
+- **`\shuffle[choices]`: shuffle the multiple-choice options, not the
+  problems.** Every problem stays where it was authored in every version, and
+  each multiple-choice problem's options are shuffled (and `[choose=m]`
+  selects) as under `\shuffle`. Problem order and option order can now be
+  switched apart: `\shuffle` for both, `\shuffle[pages]` for pages and options,
+  `\shuffle[choices]` for options alone, no `\shuffle` for neither.
+
 - **An instructor's copy is the student copy with ink added.** In an
   inline-key document (`\keylayout{inline}`, the default) the grading footer,
   the rubric and common errors under an answer, now has its room in every
@@ -528,6 +588,12 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
   `examples/fixtures/Notes/challenge-solution-display.tex` is built by
   `smoke_test.py --accessible` (`accessible.yml`) with `-halt-on-error`, so the
   errors fail the gate.
+
+- **`\cref` to an exercise, challenge or procedure printed "??".** cleveref
+  names theorem, definition, example and a few more on its own, and the theorem
+  catalog never named the rest, so `\cref{exer:x}` gave "??" and a "reference
+  format undefined" warning in every untagged build. Every catalog environment
+  now has its `\crefname`. Tagged builds were already right (zref-clever).
 
 - **A tagged pass that crashed was copied out as the accessible PDF, and the
   luamml sidecar it left truncated broke every later build.** A lualatex fatal
@@ -2169,7 +2235,7 @@ class gallery, and `\printbankcatalog` filtering.
 
 ### Removed
 
-- **The dead alias `\shufflepages`.** A pre-release sweep of the repo AND every live course folder under `Teaching\` found **zero** uses -- unlike the other deprecated aliases (`	heExamNumber`, `\examversions`, `\overview`, ...), which carry 40-80 live uses each and stay until the planned cross-course migration. An alias nobody uses is pure surface area, and the sweep is what makes this removal safe rather than hopeful. Every doc-comment that still advertised it now names `\shuffle`.
+- **The dead alias `\shufflepages`.** A pre-release sweep of the repo AND every live course folder under `Teaching\` found **zero** uses -- unlike the other deprecated aliases (`\theExamNumber`, `\examversions`, `\overview`, ...), which carry 40-80 live uses each and stay until the planned cross-course migration. An alias nobody uses is pure surface area, and the sweep is what makes this removal safe rather than hopeful. Every doc-comment that still advertised it now names `\shuffle`.
 
 ### Fixed
 

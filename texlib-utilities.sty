@@ -134,3 +134,12 @@
 	\fi
 	\end{figure}%
 }
+% -- Defined terms --
+% \term{word} marks the word a definition defines. It sets it in bold, so a
+% reader scanning a page finds the definitions by their terms, and it says
+% what the bold is for, so the look can change in one place:
+% \renewcommand{\texlibtermstyle}[1]{\textbf{\textit{#1}}}. Provided rather
+% than declared, so a package loaded earlier that defines \term keeps its own;
+% a course preamble's \providecommand{\term} fallback then does nothing.
+\providecommand{\texlibtermstyle}[1]{\textbf{#1}}
+\ProvideDocumentCommand{\term}{ m }{\texlibtermstyle{#1}}

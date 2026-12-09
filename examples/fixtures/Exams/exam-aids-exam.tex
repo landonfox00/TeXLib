@@ -1,0 +1,16 @@
+% exam-aids-exam.tex -- the problems of exam-aids-review.tex on an exam, with
+% check-answers = false: the "Check your answer" prompts the bank carries are
+% not printed. The same key in coursemeta.tex would drop them course-wide.
+\documentclass[check-answers = false]{autoexam}
+\versions{A}
+\examsetup{number=1, date={Exam}}
+\loadbank{exam-aids-bank.tex}
+
+\begin{document}
+\maketitle
+\begin{problems}
+	\problem{aids_check}
+	\problem{aids_recall}
+	\problem{aids_essay}
+\end{problems}
+\end{document}
