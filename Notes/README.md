@@ -135,6 +135,10 @@ If `overview` is set, an abstract follows.
 
 `\GetUnitType` / `\GetUnitNumber` / `\GetOverview` — direct getters.
 
+`\term{word}` — marks the word a definition defines, in bold. Restyle every
+term at once with `\renewcommand{\texlibtermstyle}[1]{...}`. Also in `pset`
+and `report-card`, which load the same utilities.
+
 ### Environments
 
 #### Theorem-style (boxed)

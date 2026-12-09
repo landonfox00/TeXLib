@@ -509,6 +509,13 @@ the "k of n" footer.
 `\scorepage[questions]`
 Add a final scoring page (defaults to 20 questions).
 
+`\scorepage*[questions]`
+The same page in the instructor's copy only: a blank grading table, one row per
+question, for tallying a paper's score. Put it after `\end{problems}`. The
+student copy and the `solutions` key leave it out, so they have one page fewer
+than the instructor's copy. A document with `\scorepage*` gets an instructor
+variant on a default build even when it has no `\rubric`.
+
 ### Tools / inline figures
 
 `\graph[opts]{x-min}{x-max}{y-min}{y-max}{tikz body}`

@@ -6,6 +6,23 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **`\term{word}` marks the word a definition defines.** It sets the word in
+  bold, and `\texlibtermstyle` restyles every term at once. Defined in
+  `texlib-utilities.sty`, so `didactic`, `pset` and `report-card` have it; a
+  document that defines its own `\term` keeps it.
+
+- **`\scorepage*` puts a blank grading table in the instructor's copy
+  only.** It is `\scorepage`'s page, left out of the student copy and the
+  `solutions` key, and it counts as a rubric for the variant planner, so a
+  default build makes the instructor's copy that carries it. The page parity
+  check (`\TeXLibGhostInk`) skips it, since it is a page the student copy does
+  not have.
+
+- **The default exam instructions say that answers do not propagate between
+  parts.** `autoexam-instructions.tex` has the line "Answers will not
+  propagate for multipart questions." after the partial-credit item. A course
+  with its own `exam-instructions-file` is unchanged.
+
 - **`show-section = false` keeps the section number off a document.** A set
   `course-section` is still printed by default, on the exam cover, the quiz
   header and every `\GetTermSection` header. Given as a class option, the new
@@ -2166,7 +2183,7 @@ class gallery, and `\printbankcatalog` filtering.
 
 ### Removed
 
-- **The dead alias `\shufflepages`.** A pre-release sweep of the repo AND every live course folder under `Teaching\` found **zero** uses -- unlike the other deprecated aliases (`	heExamNumber`, `\examversions`, `\overview`, ...), which carry 40-80 live uses each and stay until the planned cross-course migration. An alias nobody uses is pure surface area, and the sweep is what makes this removal safe rather than hopeful. Every doc-comment that still advertised it now names `\shuffle`.
+- **The dead alias `\shufflepages`.** A pre-release sweep of the repo AND every live course folder under `Teaching\` found **zero** uses -- unlike the other deprecated aliases (`\theExamNumber`, `\examversions`, `\overview`, ...), which carry 40-80 live uses each and stay until the planned cross-course migration. An alias nobody uses is pure surface area, and the sweep is what makes this removal safe rather than hopeful. Every doc-comment that still advertised it now names `\shuffle`.
 
 ### Fixed
 

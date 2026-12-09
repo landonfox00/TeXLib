@@ -1114,8 +1114,25 @@
 %   row per part for multi-part questions, or a single "---" row for
 %   single-part questions.  A grand Total row closes the final page.
 
-\NewDocumentCommand{\scorepage}{O{20}}{%
-	\directlua{texlib.autoexam_scorepage(#1)}%
+%
+% \scorepage*[max_rows] — the same table, printed in the instructor copy only
+%   (a copy that shows solutions AND rubrics: the `instructor' build variant,
+%   or a hand-written \ShowRubric). Student copies and the student-facing key
+%   get nothing, so it can sit at the end of the exam as a grading sheet:
+%     \end{problems}
+%     \scorepage*
+%   It notes a rubric for the variant planner, so a default build produces the
+%   instructor copy even when no problem carries a \rubric. A \TeXLibGhostInk
+%   build skips it: that check compares the instructor copy with the student
+%   copy page for page, and this page exists in one of them only.
+\newcommand{\@ax@scorepage}[1]{\directlua{texlib.autoexam_scorepage(#1)}}
+\NewDocumentCommand{\scorepage}{s O{20}}{%
+	\IfBooleanTF{#1}{%
+		\TeXLibNoteRubric
+		\ifdefined\TeXLibGhostInk\else
+			\ifsolutions\ifrubric\@ax@scorepage{#2}\fi\fi
+		\fi
+	}{\@ax@scorepage{#2}}%
 }
 
 % texlib-pagestyle.sty bundles \pagestyle{headandfoot} + first-page-footer
