@@ -511,6 +511,24 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
   header. `test_solution_inline_parity.py` draws a fraction under a question
   with descenders: the key lost 52 px of the question before this fix.
 
+- **A tagged notes build logged two tagpdf errors for every challenge whose
+  hidden solution ends on a display.** In `{challenge}`, `{challenge*}` and
+  `{exercise}` a `\solution`, `\answer` or `\pf` opens a box that takes the
+  rest of the environment, and the student copy drops the box. A display that
+  ends that body (`align*`, `\[...\]`) sets the kernel's global `@endpe` flag,
+  which tells the next paragraph that it continues the one before the display,
+  and the flag outlived the dropped box. With tagging resumed,
+  `\end{challenge}` read it in vertical mode and closed a `<text>` that was
+  never opened, so `\end{document}` reported "The number of automatic begin
+  (N) and end (N+1) text para hooks differ" and "there is no open structure on
+  the stack". The PDF was still written and passed veraPDF; Math 126 Units
+  0–2 and Math 182 Units 1, 2 and 4 hit it. `\texlib@wrk@close` now puts
+  `@endpe` back as it was when the box opened. `{example}` binds the same
+  lead-in without a box and was never affected. The fixture
+  `examples/fixtures/Notes/challenge-solution-display.tex` is built by
+  `smoke_test.py --accessible` (`accessible.yml`) with `-halt-on-error`, so the
+  errors fail the gate.
+
 - **A tagged pass that crashed was copied out as the accessible PDF, and the
   luamml sidecar it left truncated broke every later build.** A lualatex fatal
   leaves the `<jobname>.pdf` of the shipout it died inside: a `%PDF-2.0`

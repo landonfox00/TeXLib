@@ -536,13 +536,31 @@
 		#1%
 	\else
 		\if@wrk@gateopen\else
-			\@wrk@gateopentrue \texlib@acc@tagsuspend\setbox\z@\vbox\bgroup
+			\@wrk@gateopentrue \texlib@wrk@saveendpe
+			\texlib@acc@tagsuspend\setbox\z@\vbox\bgroup
 		\fi
 	\fi}
 % Closes the discard vbox if a gated lead-in opened one. Runs as the last tokens
 % of the environment body, i.e. still inside that vbox, so \egroup balances it.
+% It first puts back the kernel's \if@endpe as it was when the box opened. The
+% flag is GLOBAL, and a display that ends the discarded body sets it (the
+% kernel's "a paragraph continues after this display"), so it leaks out of the
+% dropped box. In a tagged build that leak broke the structure: with tagging
+% resumed, \end{challenge} met @endpe in vertical mode and closed a <text> that
+% was never opened (it was opened, if at all, under suspension) -- "The number of
+% automatic begin (N) and end (N+1) text para hooks differ" and "there is no open
+% structure on the stack" at \end{document}, once per challenge or exercise
+% whose gated \solution ends on an align* or \[...\]. {example} binds the same
+% lead-in without a box, so its display closes a <text> that is really open.
+% The save/restore pair are macros, not inline \let's, so that the \if@endpe
+% token is never seen by a skipped conditional branch.
+\def\texlib@wrk@saveendpe{\global\let\texlib@wrk@endpe\if@endpe}
+\def\texlib@wrk@restoreendpe{\global\let\if@endpe\texlib@wrk@endpe}
 \newcommand{\texlib@wrk@close}{%
-	\if@wrk@gateopen \egroup\texlib@acc@tagresume \@wrk@gateopenfalse \fi}
+	\if@wrk@gateopen
+		\texlib@wrk@restoreendpe
+		\egroup\texlib@acc@tagresume \@wrk@gateopenfalse
+	\fi}
 % Re-bind the four lead-ins to their gated form (only when gating is enabled).
 \newcommand{\texlib@wrk@gatebind}{%
 	\ifgateworked

@@ -1,0 +1,84 @@
+% Feature fixture: a gated inline solution that ends on a displayed equation.
+%
+% In `challenge' and `exercise' a \solution / \answer / \pf lead-in opens a box
+% that swallows the rest of the environment, and the student copy drops it. A
+% display that ends the swallowed body set the kernel's global @endpe flag ("a
+% paragraph continues after this display") inside that box, and the flag
+% outlived it. In the tagged build \end{challenge} then closed a <text> that was
+% never opened: "The number of automatic begin (N) and end (N+1) text para hooks
+% differ" and "there is no open structure on the stack" at \end{document}. The
+% PDF was still written and passed veraPDF, so only the log said anything; the
+% smoke suite builds with -halt-on-error, which makes it a failed build.
+%
+% Every case below ends its solution on the display on purpose: ending on the
+% boxed answer is a house style rule, not a test artefact. The last two are
+% controls that built clean before the fix: an {example}, whose \solution is not
+% gated, and a separate {solution} environment.
+\documentclass[unit = Unit, unit-number = 1, unit-title = {Gated solutions}]{didactic}
+
+\begin{document}
+
+\begin{challenge}
+	ALIGNSTEMMARK Find $k$.
+
+	\solution
+	ALIGNHIDDENMARK We need
+	\begin{align*}
+		2^2 + k &= 6 \\
+		k &= \boxed{2}.
+	\end{align*}
+\end{challenge}
+
+\begin{challenge}
+	BRACKETSTEMMARK Find $k$.
+
+	\solution
+	BRACKETHIDDENMARK We need
+	\[ k = \boxed{2}. \]
+\end{challenge}
+
+\begin{challenge*}
+	INLINESTEMMARK Find $j$. \solution INLINEHIDDENMARK We need \[ j = \boxed{3}. \]
+\end{challenge*}
+AFTERSTARMARK follows a starred challenge with no blank line.
+
+\begin{exercise}
+	ANSWERSTEMMARK Find $m$.
+
+	\answer
+	\[ m = \boxed{4}. \]
+\end{exercise}
+
+\begin{challenge}
+	PROOFSTEMMARK Show that $a = b$.
+
+	\pf
+	PROOFHIDDENMARK
+	\begin{align*}
+		a &= b.
+	\end{align*}
+\end{challenge}
+\begin{itemize}
+	\item LISTAFTERMARK, a list straight after a challenge.
+\end{itemize}
+
+\begin{example}
+	EXAMPLESTEMMARK Find $p$.
+
+	\solution
+	EXAMPLESHOWNMARK We need
+	\begin{align*}
+		p &= \boxed{6}.
+	\end{align*}
+\end{example}
+
+BOXSTEMMARK Find $q$.
+\begin{solution}
+	BOXHIDDENMARK We need
+	\begin{align*}
+		q &= \boxed{7}.
+	\end{align*}
+\end{solution}
+
+CLOSINGMARK closes the document.
+\end{document}

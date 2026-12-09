@@ -226,6 +226,24 @@ EXAMPLES = [
                  "list item, which a legal tree of loose paragraphs would not "
                  "be. The other two lists and four items are the fixture's "
                  "own {parts} and {itemize}."),
+    Example("examples/fixtures/Notes", "challenge-solution-display.tex", "fixture", _FIXTURE,
+            expect=["ALIGNSTEMMARK", "BRACKETSTEMMARK", "INLINESTEMMARK",
+                    "AFTERSTARMARK", "ANSWERSTEMMARK", "PROOFSTEMMARK",
+                    "LISTAFTERMARK", "EXAMPLESTEMMARK", "EXAMPLESHOWNMARK",
+                    "BOXSTEMMARK", "CLOSINGMARK"],
+            absent=["ALIGNHIDDENMARK", "BRACKETHIDDENMARK", "INLINEHIDDENMARK",
+                    "PROOFHIDDENMARK", "BOXHIDDENMARK"],
+            note="A gated \\solution, \\answer or \\pf in {challenge}, "
+                 "{challenge*} or {exercise} whose body ends on align* or "
+                 "\\[...\\]. The display set the kernel's global @endpe flag "
+                 "inside the discarded box, and in the tagged build "
+                 "\\end{challenge} then closed a <text> that was never opened: "
+                 "two tagpdf errors at \\end{document} (para hook counts "
+                 "differ, no open structure), a PDF that still passed "
+                 "veraPDF. The accessible gate builds with -halt-on-error, so "
+                 "the errors fail it. absent= checks that the student copy "
+                 "still drops every gated body; the {example} and the "
+                 "{solution} box are controls that never failed."),
     Example("examples/fixtures/MathML", "nth-root-mathml.tex", "fixture", _FIXTURE,
             expect=["RADPRODUCTMARK", "RADQUOTIENTMARK", "RADCANCELMARK",
                     "RADEXPONENTMARK"],
