@@ -67,6 +67,16 @@
 % subsection or subsubsection. Unset behaves as subsubsection (a numbered
 % subsubsection only; see didactic.cls), which is the historical behaviour.
 \meta_create_var:nn { header-depth }   { HeaderDepth }
+% Teaching aids (texlib-pedagogy.sty, texlib-examaids.sty). Each is on unless
+% set to false (or no / off), for one document as a class option or for a whole
+% course in coursemeta.tex: slogans under theorems, the "At a glance", "Why
+% care?" and "In a rush?" boxes, the "(why?)" links, and \checkanswer prompts.
+\meta_create_var:nn { slogans }        { Slogans }
+\meta_create_var:nn { at-a-glance }    { AtAGlance }
+\meta_create_var:nn { why-care }       { WhyCare }
+\meta_create_var:nn { in-a-rush }      { InARush }
+\meta_create_var:nn { why-links }      { WhyLinks }
+\meta_create_var:nn { check-answers }  { CheckAnswers }
 \meta_create_var:nn { course-room }    { CourseRoom }
 \meta_create_var:nn { lecture-days }   { LectureDays }
 \meta_create_var:nn { lecture-times }  { LectureTimes }
@@ -242,6 +252,22 @@
 			{ { false } { #2 } { no } { #2 } { off } { #2 } }
 			{ #1 }
 	}{ #2 }
+}
+
+% \IfMetaOnTF{key}{on}{off} -- off when the key is false, no or off (any case),
+% on otherwise, including unset. The switch every teaching aid reads, at the
+% moment it is used, so a class option and coursemeta.tex both reach it.
+\str_new:N \l__meta_onoff_str
+\NewDocumentCommand{\IfMetaOnTF}{ m +m +m }{
+	\tl_if_exist:cTF { g__meta_#1_tl }
+		{
+			\str_set:Ne \l__meta_onoff_str
+				{ \str_lowercase:f { \tl_use:c { g__meta_#1_tl } } }
+			\str_case:VnF \l__meta_onoff_str
+				{ { false } { #3 } { no } { #3 } { off } { #3 } }
+				{ #2 }
+		}
+		{ #2 }
 }
 
 % \GetTermSection -- shared right-header content for the term-keyed classes

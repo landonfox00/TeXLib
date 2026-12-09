@@ -428,6 +428,31 @@ beneath the choices instead; it stays reachable, so inverse search lands on the
 page). Affects only shown MC solutions (`\ifsolutions`); the free-response
 solution box is inverse-searchable in both layouts.
 
+### Checks, recall blanks, written answers (`texlib-examaids.sty`)
+
+Loaded by `autoexam`, `quiz`, `bank` and `didactic`, so a bank problem that uses
+one works in each. A sample is `examples/fixtures/Exams/exam-aids-review.tex`.
+
+`\checkanswer[prompt]`
+A line after a part: "☐ **Check your answer.** prompt". Without a prompt it
+says "Substitute your answer back into the original problem." It carries no
+points and prints in every copy. `check-answers = false` turns every prompt
+off: give it as a class option to an exam built from the same bank as its
+review (`exam-aids-exam.tex`), or in `coursemeta.tex` for a course.
+
+`\recallblank[width]{answer}`
+A blank to fill from memory, such as a formula. The student copy has the rule;
+a key has the answer on it. The blank is the same size in every copy (1.5 times
+the answer plus 1em, at least 2cm, unless `[width]` is given), so a key keeps
+the student copy's lines. `\texlibrecallcolor` colors the answer.
+
+`\essaylines[spacing]{n}`
+`n` ruled lines across the text, for an answer in sentences ("explain FOIL to a
+child"). The model answer and its `\rubric` lines go in the problem's
+`{solution}` as usual. A compact key (`\keylayout{compact}`) drops the lines; an
+inline key keeps them and sets the answer after them. The spacing defaults to
+`\texlibessayspacing` (0.33in).
+
 ### Smart columns
 
 `\begin{problems} ... \end{problems}`

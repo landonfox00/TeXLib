@@ -288,6 +288,8 @@
 \RequirePackage{texlib-theorems}
 \RequirePackage{texlib-thmenv}
 \RequirePackage{texlib-callouts}   % shared {hint} + {readings} callout envs
+\RequirePackage{texlib-pedagogy}   % slogans, glance/why-care/rush boxes, (why?) links
+\RequirePackage{texlib-examaids}   % \checkanswer, \recallblank, \essaylines
 
 % Problem-bank engine -- so didactic-class documents (e.g. exam-review
 % handouts) can \getproblem{id} from the course's bank without each file

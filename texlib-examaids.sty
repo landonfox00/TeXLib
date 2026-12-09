@@ -1,0 +1,104 @@
+% texlib-examaids.sty
+% Three kinds of exam and review item: a "Check your answer" prompt, a blank to
+% recall a formula into, and ruled lines for a written answer. Loaded by
+% texlib-assessment (autoexam, quiz, bank) and by didactic, so a bank problem
+% that uses one works in an exam, a review and a set of notes alike. Each reads
+% the build flags of texlib-build.sty and nothing else of the exam machinery.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{texlib-examaids}[2026/12/08 v0.9.0 TeXLib exam and review aids]
+
+\RequirePackage{texlib-build}      % \ifsolutions, \ifsolinline
+\RequirePackage{course-metadata}   % \IfMetaOnTF
+\RequirePackage{amssymb}           % \square
+\RequirePackage{xcolor}
+
+% ==============================================================================
+% \checkanswer[prompt]
+% ==============================================================================
+% A line telling the student to check the answer they just gave, and how. It
+% carries no points and prints in every copy. check-answers = false (class
+% option, or coursemeta.tex) drops every prompt, so one bank problem can carry
+% a prompt for the reviews and print without it on the exam built from the
+% same bank: set the key in the exam's class options.
+\newcommand{\texlibcheckdefault}{Substitute your answer back into the original problem.}
+\newcommand{\texlibchecktitle}{Check your answer.}
+\NewDocumentCommand{\checkanswer}{ O{\texlibcheckdefault} }{%
+	\IfMetaOnTF{check-answers}{%
+		\par\smallskip\noindent
+		{\small$\square$\enspace\textbf{\texlibchecktitle}\space #1\par}%
+		\smallskip
+	}{}%
+}
+
+% ==============================================================================
+% \recallblank[width]{answer}
+% ==============================================================================
+% A blank to fill in from memory: a rule in the student copy, the answer set on
+% the same rule in an answer-bearing copy. The width is the same in every copy
+% (1.5 times the answer plus 1em, at least 2cm, unless [width] is given), so a
+% key keeps the student copy's lines. The student copy reserves the answer's
+% height and depth too (\phantom), and the rule sits below the answer's depth,
+% so a fraction neither crosses its rule nor makes its line taller in one copy
+% than in the other. Under \TeXLibGhostInk the answer is not drawn.
+\newcommand{\texlibrecallcolor}{blue!70!black}
+\newlength{\texlib@rb@w}
+\newlength{\texlib@rb@a}
+\newlength{\texlib@rb@d}
+\NewDocumentCommand{\recallblank}{ O{} m }{%
+	\leavevmode
+	\settowidth{\texlib@rb@a}{#2}%
+	\settodepth{\texlib@rb@d}{#2}%
+	\ifdim\texlib@rb@d<0.4ex \setlength{\texlib@rb@d}{0.4ex}\fi
+	\addtolength{\texlib@rb@d}{1.5pt}%
+	\if\relax\detokenize{#1}\relax
+		\setlength{\texlib@rb@w}{1.5\texlib@rb@a}%
+		\addtolength{\texlib@rb@w}{1em}%
+		\ifdim\texlib@rb@w<2cm \setlength{\texlib@rb@w}{2cm}\fi
+	\else
+		\setlength{\texlib@rb@w}{#1}%
+	\fi
+	\rlap{\rule[-\texlib@rb@d]{\texlib@rb@w}{0.4pt}}%
+	\makebox[\texlib@rb@w]{%
+		\ifsolutions
+			\ifdefined\TeXLibGhostInk\phantom{#2}%
+			\else\textcolor{\texlibrecallcolor}{#2}\fi
+		\else
+			\phantom{#2}%
+		\fi}%
+}
+
+% ==============================================================================
+% \essaylines[spacing]{n}
+% ==============================================================================
+% n ruled lines the width of the text, for an answer written in sentences. The
+% model answer goes in the problem's ordinary {solution} (with \rubric lines as
+% usual). A compact key (\keylayout{compact}) drops the lines the way \workbox
+% drops its space; an inline key keeps them, with the model answer after them,
+% because that layout keeps the student copy's spacing. Every line is its
+% own paragraph, so the block breaks across pages. Tagged builds leave the rules
+% out of the paragraph structure: they are write-in room, not content.
+\newlength{\texlibessayspacing}
+\setlength{\texlibessayspacing}{0.33in}
+\NewDocumentCommand{\essaylines}{ O{\texlibessayspacing} m }{%
+	\ifsolutions
+		\ifsolinline\texlib@essay@lines{#1}{#2}\fi
+	\else
+		\texlib@essay@lines{#1}{#2}%
+	\fi
+}
+\newcommand{\texlib@essay@lines}[2]{%
+	\par
+	\begingroup
+		\ifdefined\TeXLibAccessibleMode\tagpdfparaOff\fi
+		\parskip\z@skip
+		\@tempcnta\z@
+		\loop\ifnum\@tempcnta<#2\relax
+			\advance\@tempcnta\@ne
+			\nointerlineskip
+			\noindent\rule{\z@}{#1}\rule{\linewidth}{0.4pt}\par
+		\repeat
+	\endgroup
+	\par
+}
+
+\endinput

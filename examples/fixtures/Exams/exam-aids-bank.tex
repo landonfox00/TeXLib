@@ -1,0 +1,41 @@
+% exam-aids-bank.tex -- problems using the aids of texlib-examaids.sty, shared by
+% exam-aids-review.tex (prompts shown) and exam-aids-exam.tex (check-answers =
+% false, so the same problems print without them).
+\begin{problem}{aids_check}[topic=aids]
+	Solve each equation.
+	\begin{parts}
+		\ppart $\log_3(x) + \log_3(x - 8) = 2$
+		\checkanswer[EXCHECKMARK Make sure each log in the original equation is defined at your $x$.]
+		\begin{partsolution}
+			$\log_3(x(x-8)) = 2$, so $x^2 - 8x - 9 = 0$ and $x = 9$ or $x = -1$. Only $x = 9$ makes both logs defined.
+		\end{partsolution}
+		\vspace{\stretch{1}}
+		\ppart $\sqrt{x + 7} = x - 5$
+		\checkanswer
+		\begin{partsolution}
+			Squaring, $x + 7 = x^2 - 10x + 25$, so $x = 9$ or $x = 2$. At $x = 2$ the right side is $-3$, so only $x = 9$ checks.
+		\end{partsolution}
+		\vspace{\stretch{1}}
+	\end{parts}
+\end{problem}
+
+\begin{problem}{aids_recall}[topic=aids]
+	Fill in each blank from memory. EXRECALLMARK
+	\begin{parts}
+		\ppart The quadratic formula: $x = $ \recallblank{$\dfrac{-b \pm \sqrt{b^2 - 4ac}}{2a}$}
+		\ppart The slope through $(x_1, y_1)$ and $(x_2, y_2)$: $m = $ \recallblank{$\dfrac{y_2 - y_1}{x_2 - x_1}$}
+		\ppart $\log_b(x^r) = $ \recallblank{$r \log_b x$}
+		\ppart The vertex of $y = ax^2 + bx + c$ has $x = $ \recallblank[3cm]{$-\dfrac{b}{2a}$}
+	\end{parts}
+\end{problem}
+
+\begin{problem}{aids_essay}[topic=aids]
+	Explain to a child how to multiply $(x + 2)(x + 3)$, in three or four sentences and without the word ``FOIL''. EXESSAYMARK
+	\essaylines{6}
+	\begin{solution}
+		Each term of the first factor multiplies each term of the second: $x \cdot x$, $x \cdot 3$, $2 \cdot x$ and $2 \cdot 3$. Adding the four products gives $x^2 + 3x + 2x + 6 = x^2 + 5x + 6$. A $2 \times 2$ grid with $x$ and $2$ down the side and $x$ and $3$ across the top holds one product in each cell.
+		\rubric{2}{every term of one factor times every term of the other}
+		\rubric{1}{combines like terms to $x^2 + 5x + 6$}
+		\rubric{1}{written in sentences a reader could follow}
+	\end{solution}
+\end{problem}

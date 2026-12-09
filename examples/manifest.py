@@ -226,6 +226,35 @@ EXAMPLES = [
                  "list item, which a legal tree of loose paragraphs would not "
                  "be. The other two lists and four items are the fixture's "
                  "own {parts} and {itemize}."),
+    Example("examples/fixtures/Notes", "teaching-aids.tex", "fixture", _FIXTURE,
+            expect=["WHYCAREMARK", "GLANCEMARK", "RUSHMARK", "SLOGANINMARK",
+                    "SLOGANAFTERMARK", "(why?)", "CHECKMARK", "RECALLMARK",
+                    "ESSAYMARK", "WHYENTRYMARK", "Exercise 5.4.5",
+                    "SKIPMARK"],
+            absent=["UNUSEDWHYMARK"],
+            note="Every aid of texlib-pedagogy.sty and texlib-examaids.sty "
+                 "switched on. UNUSEDWHYMARK is an appendix entry no \\why "
+                 "asks for, which must not print. 'Exercise 5.4.5' is a "
+                 "\\cref to an exercise: cleveref had no name for one and "
+                 "printed '??'."),
+    Example("examples/fixtures/Notes", "teaching-aids-off.tex", "fixture", _FIXTURE,
+            expect=["RECALLMARK", "ESSAYMARK"],
+            absent=["WHYCAREMARK", "GLANCEMARK", "RUSHMARK", "SLOGANINMARK",
+                    "SLOGANAFTERMARK", "(why?)", "CHECKMARK", "WHYENTRYMARK",
+                    "SKIPMARK"],
+            note="The same body with every aid switched off by class option: "
+                 "the boxes, slogans, links, appendix and check prompts go, "
+                 "the blanks and lines stay."),
+    Example("examples/fixtures/Exams", "exam-aids-review.tex", "fixture", _FIXTURE,
+            expect=["EXCHECKMARK", "Check your answer", "EXRECALLMARK",
+                    "EXESSAYMARK"],
+            note="texlib-examaids.sty from a bank, in autoexam: \\checkanswer, "
+                 "\\recallblank and \\essaylines."),
+    Example("examples/fixtures/Exams", "exam-aids-exam.tex", "fixture", _FIXTURE,
+            expect=["EXRECALLMARK", "EXESSAYMARK"],
+            absent=["EXCHECKMARK", "Check your answer"],
+            note="The review's bank with check-answers = false as a class "
+                 "option: the prompts the bank carries are not printed."),
     Example("examples/fixtures/MathML", "nth-root-mathml.tex", "fixture", _FIXTURE,
             expect=["RADPRODUCTMARK", "RADQUOTIENTMARK", "RADCANCELMARK",
                     "RADEXPONENTMARK"],

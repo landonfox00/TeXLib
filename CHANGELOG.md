@@ -18,6 +18,26 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
   check (`\TeXLibGhostInk`) skips it, since it is a page the student copy does
   not have.
 
+- **Reading aids for lecture notes (`texlib-pedagogy.sty`, loaded by
+  `didactic`).** `\slogan{...}` states a result in words under it. Three boxes
+  open a section: `{ataglance}` (its results), `{whycare}` (what it is for) and
+  `{inarush}` (what a reader in a hurry cannot skip), with `\keyitem{label}{text}`
+  for a linked list of results and `\skipto{label}` for a one-line skip.
+  `\why{key}` prints a small "(why?)" link into a `{whyappendix}` of
+  `{whyentry}` answers; an appendix prints only the entries its document asks
+  for, each with links back to the pages that asked. Each aid has a key in
+  `texlib-coursemeta.sty` (`slogans`, `at-a-glance`, `why-care`, `in-a-rush`,
+  `why-links`), on unless set to `false` as a class option or in
+  `coursemeta.tex`; an aid that is off prints nothing.
+
+- **Exam and review aids (`texlib-examaids.sty`, loaded by `autoexam`, `quiz`,
+  `bank` and `didactic`).** `\checkanswer[prompt]` asks for a check after a
+  part, with no points; `check-answers = false` drops every prompt, so a bank
+  problem can carry one for the review and print without it on the exam.
+  `\recallblank[width]{answer}` is a blank to fill from memory, the same size in
+  every copy, with the answer on it in a key. `\essaylines[spacing]{n}` rules
+  `n` lines for an answer in sentences; a compact key drops them.
+
 - **The default exam instructions say that answers do not propagate between
   parts.** `autoexam-instructions.tex` has the line "Answers will not
   propagate for multipart questions." after the partial-credit item. A course
@@ -542,6 +562,12 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
   student copy line for line.
 
 ### Fixed
+
+- **`\cref` to an exercise, challenge or procedure printed "??".** cleveref
+  names theorem, definition, example and a few more on its own, and the theorem
+  catalog never named the rest, so `\cref{exer:x}` gave "??" and a "reference
+  format undefined" warning in every untagged build. Every catalog environment
+  now has its `\crefname`. Tagged builds were already right (zref-clever).
 
 - **A tagged pass that crashed was copied out as the accessible PDF, and the
   luamml sidecar it left truncated broke every later build.** A lualatex fatal

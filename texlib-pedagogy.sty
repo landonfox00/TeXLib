@@ -1,0 +1,184 @@
+% texlib-pedagogy.sty
+% Reading aids for lecture notes: a slogan under a result, the "At a glance",
+% "Why care?" and "In a rush?" boxes, and "(why?)" links into an appendix of
+% short answers. Loaded by didactic. Each aid has an on/off key in
+% texlib-coursemeta.sty (slogans, at-a-glance, why-care, in-a-rush, why-links),
+% read where the aid is used, so a class option turns one off for one document
+% and coursemeta.tex turns it off for a course. An aid that is off typesets
+% nothing at all: no box, no space, no tagged structure.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{texlib-pedagogy}[2026/12/08 v0.9.0 TeXLib reading aids for lecture notes]
+
+\RequirePackage{texlib-theorems}   % texlibbase + the family styles + \NewTColorBox
+\RequirePackage{course-metadata}   % \IfMetaOnTF
+\RequirePackage{refcount}          % \getpagerefnumber, to merge back links to one page
+
+% ==============================================================================
+% Slogans
+% ==============================================================================
+% \slogan{text} -- a one-line statement of a result in words, centred and in
+% italics. Written inside the result's box (last line) or straight after it.
+% \texlibslogan is the style; redefine it to restyle every slogan.
+\newcommand{\texlibslogan}[1]{\itshape #1}
+\NewDocumentCommand{\slogan}{ +m }{%
+	\IfMetaOnTF{slogans}{%
+		\par\nopagebreak\smallskip
+		{\centering\texlibslogan{#1}\par}%
+		\smallskip
+	}{}%
+}
+
+% ==============================================================================
+% The boxes
+% ==============================================================================
+% One box shape for all three, in a family style of texlib-theorems.sty, with a
+% bold run-in title like the solution boxes. The body is collected (+b), so a
+% box that is switched off is never typeset; verbatim inside one is not
+% supported for the same reason.
+\NewTColorBox{texlib@aidbox}{ m m }{%
+	#1,
+	before upper={\textbf{#2}\par\smallskip},
+}
+\newcommand{\texlibglancetitle}{At a glance}
+\newcommand{\texlibwhycaretitle}{Why care?}
+\newcommand{\texlibrushtitle}{In a rush?}
+
+% {ataglance}[title] -- the results of a section, listed where it starts.
+\NewDocumentEnvironment{ataglance}{ O{\texlibglancetitle} +b }{%
+	\IfMetaOnTF{at-a-glance}{%
+		\begin{texlib@aidbox}{texlibnote}{#1}#2\end{texlib@aidbox}%
+	}{}%
+}{}
+% {whycare}[title] -- a short paragraph on what the section is for.
+\NewDocumentEnvironment{whycare}{ O{\texlibwhycaretitle} +b }{%
+	\IfMetaOnTF{why-care}{%
+		\begin{texlib@aidbox}{texlibquestion}{#1}#2\end{texlib@aidbox}%
+	}{}%
+}{}
+% {inarush}[title] -- what a reader with no time cannot skip.
+\NewDocumentEnvironment{inarush}{ O{\texlibrushtitle} +b }{%
+	\IfMetaOnTF{in-a-rush}{%
+		\begin{texlib@aidbox}{texlibprocedure}{#1}#2\end{texlib@aidbox}%
+	}{}%
+}{}
+
+% \skipto[lead]{label} -- one line, set to the right, that sends a reader in a
+% hurry past what follows: "In a rush? Skip to Theorem 3.2 (p. 4)." The lead
+% replaces "In a rush? Skip to". Off with the box, under in-a-rush = false.
+\newcommand{\texlibskiplead}{In a rush? Skip to}
+\NewDocumentCommand{\skipto}{ O{\texlibskiplead} m }{%
+	\IfMetaOnTF{in-a-rush}{%
+		\par\smallskip
+		{\raggedleft\small\itshape #1 \cref{#2} (p.\,\pageref{#2}).\par}%
+		\smallskip
+	}{}%
+}
+
+% \keyitem{label}{text} -- one list item that names a labelled result and links
+% to it: "Theorem 3.2 -- text ... p. 4". For the itemize inside the boxes above;
+% any list will do.
+\NewDocumentCommand{\keyitem}{ m +m }{%
+	\item \textbf{\cref{#1}}\space\textendash\space #2%
+	\nobreak\hfill\nobreak p.\,\pageref{#1}%
+}
+
+% ==============================================================================
+% "(why?)" links and their appendix
+% ==============================================================================
+% \why{key} in the text prints a small "(why?)" linked to the entry
+%
+%     \begin{whyentry}{key}{Why do fractions need a common denominator?}
+%         ...
+%     \end{whyentry}
+%
+% and each entry ends with links back to the pages that asked. Entries go inside
+% {whyappendix}[title] (default "Why?"), normally one course file of them input
+% at the end of every unit: only the entries the document asks for are printed,
+% and the appendix prints nothing if it asks for none. \whyshowall prints every
+% entry regardless, for a handout of them all. Each \why also leaves a label,
+% whyuse:<key>:<n>, which is what the back links point at.
+\providecommand{\phantomsection}{}
+\newcommand{\texlibwhytext}{(why?)}
+\newcommand{\texlibwhybacktext}{Back to page}
+\newcommand{\texlibwhybackplural}{Back to pages}
+
+\ExplSyntaxOn
+\bool_new:N \g__ped_why_used_bool
+\bool_new:N \g__ped_why_all_bool
+\NewDocumentCommand{\whyshowall}{}{ \bool_gset_true:N \g__ped_why_all_bool }
+
+\cs_new_protected:Npn \__ped_why_label:nn #1#2 { \label{whyuse:#1:#2} }
+\cs_generate_variant:Nn \__ped_why_label:nn { ne }
+
+\NewDocumentCommand{\why}{ m }{
+	\IfMetaOnTF{why-links}{
+		\bool_gset_true:N \g__ped_why_used_bool
+		\int_if_exist:cF { g__ped_why_#1_int } { \int_new:c { g__ped_why_#1_int } }
+		\int_gincr:c { g__ped_why_#1_int }
+		\phantomsection
+		\__ped_why_label:ne {#1} { \int_use:c { g__ped_why_#1_int } }
+		\nobreak\,{\footnotesize\hyperref[why:#1]{\texlibwhytext}}
+	}{}
+}
+
+% "Back to page 3" / "Back to pages 3, 7": one link per page that asked, a page
+% that asked twice listed once. Read from the aux file, so it settles on the
+% second pass like any \pageref.
+\int_new:N \l__ped_why_n_int
+\int_new:N \l__ped_why_last_int
+\int_new:N \l__ped_why_page_int
+\int_new:N \l__ped_why_shown_int
+\tl_new:N  \l__ped_why_links_tl
+\cs_new_protected:Npn \__ped_why_backlinks:n #1 {
+	\int_set:Nn \l__ped_why_n_int
+		{ \int_if_exist:cTF { g__ped_why_#1_int } { \int_use:c { g__ped_why_#1_int } } { 0 } }
+	\int_compare:nNnT { \l__ped_why_n_int } > { 0 } {
+		\tl_clear:N \l__ped_why_links_tl
+		\int_set:Nn \l__ped_why_last_int { -1 }
+		\int_zero:N \l__ped_why_shown_int
+		\int_step_inline:nn { \l__ped_why_n_int } {
+			\int_set:Nn \l__ped_why_page_int
+				{ 0 \getpagerefnumber { whyuse:#1:##1 } }
+			\int_compare:nNnF { \l__ped_why_page_int } = { \l__ped_why_last_int } {
+				\int_compare:nNnF { \l__ped_why_shown_int } = { 0 }
+					{ \tl_put_right:Nn \l__ped_why_links_tl { ,~ } }
+				\tl_put_right:Nn \l__ped_why_links_tl
+					{ \hyperref [ whyuse:#1:##1 ] { \pageref* { whyuse:#1:##1 } } }
+				\int_incr:N \l__ped_why_shown_int
+				\int_set_eq:NN \l__ped_why_last_int \l__ped_why_page_int
+			}
+		}
+		% Kept with the entry: a page break here leaves "Back to page 1."
+		% alone at the top of the next page.
+		\par\nopagebreak\smallskip\nopagebreak
+		{ \small
+			\int_compare:nNnTF { \l__ped_why_shown_int } > { 1 }
+				{ \texlibwhybackplural } { \texlibwhybacktext }
+			\nobreakspace \tl_use:N \l__ped_why_links_tl . }
+	}
+}
+
+\NewDocumentEnvironment{whyentry}{ m m +b }{
+	\bool_lazy_or:nnT
+		{ \g__ped_why_all_bool }
+		{ \int_if_exist_p:c { g__ped_why_#1_int } }
+		{
+			\begin{texlib@aidbox}{texlibnote}{#2}
+				\phantomsection\label{why:#1}
+				#3
+				\__ped_why_backlinks:n {#1}
+			\end{texlib@aidbox}
+		}
+}{}
+
+\NewDocumentEnvironment{whyappendix}{ O{Why?} +b }{
+	\bool_lazy_or:nnT { \g__ped_why_used_bool } { \g__ped_why_all_bool } {
+		\section*{#1}
+		\addcontentsline{toc}{section}{#1}
+		\markright{#1}
+		#2
+	}
+}{}
+\ExplSyntaxOff
+
+\endinput

@@ -1,0 +1,21 @@
+% exam-aids-review.tex -- feature fixture and sample for texlib-examaids.sty on a
+% review: \checkanswer with and without a prompt, \recallblank (the answer on
+% the blank in a key, the same width in every copy) and \essaylines with a model
+% answer and rubric in {solution} (lines in the student copy, the answer in the
+% key). It uses the compact key layout, which drops the lines from a key;
+% exam-aids-exam.tex keeps the default inline layout, which keeps them, and
+% sets check-answers = false.
+\documentclass{autoexam}
+\versions{A}
+\examsetup{number=1, date={Review}}
+\keylayout{compact}
+\loadbank{exam-aids-bank.tex}
+
+\begin{document}
+\maketitle
+\begin{problems}
+	\problem{aids_check}
+	\problem{aids_recall}
+	\problem{aids_essay}
+\end{problems}
+\end{document}
