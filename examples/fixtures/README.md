@@ -29,6 +29,7 @@ sibling or use any module's class.
 | `Metadata` | `metadata-test.tex` (+ `coursemeta.tex`) | `course-metadata.sty`'s arbitrary-key catch-all + `\Get<Key>` derivation |
 | `Notes` | `theorem-numbering.tex` | didactic's shared-counter, section-based theorem numbering (`Theorem 1.1`, `Definition 1.2`, … resetting per `\section`) |
 | `Notes` | `solution-numbering.tex` | repeated `\solution` / `\answer` / `\pf` lead-ins and `{solution}` / `{answer}` boxes in one problem numbered "Solution 1.", "Solution 2.", …, a lone one left "Solution."; `test_solution_numbering.py` also builds it after one pass |
+| `Notes` | `challenge-solution-display.tex` | a gated `\solution` / `\answer` / `\pf` in `{challenge}`, `{challenge*}` or `{exercise}` whose body ends on `align*` or `\[…\]`; the tagged build must log no tagpdf error, and the student copy must still drop every gated body |
 | `Notes` | `tasks-tagging.tex` | nine `{tasks}` grids in the accessible build: veraPDF for the nesting, `tagged=` counts for the list structure (one item per task, label before body) |
 | `MathML` | `nth-root-mathml.tex` | two or more `\sqrt[n]{…}` in ONE formula — the shape that aborts a tagged build under `mathml-SE` |
 | `MathML` | `nth-root-toc.tex` | the same abort in a document whose table of contents adds a page (5 pages on a pass with no `.toc`, 6 after), which a tagged build needs a third pass to settle |

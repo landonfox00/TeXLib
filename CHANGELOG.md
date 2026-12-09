@@ -563,6 +563,32 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
 
 ### Fixed
 
+- **A tall one-line part answer covered the question above it.** In an inline
+  key, a `{partsolution}` set on its header's line (`texlib_keyfit.runin`) kept
+  its natural height, so a boxed answer or a fraction rose past the one line of
+  height the overlay assumes, and its tint painted over the lower edge of the
+  question. `\@partsol@stack` now lowers that line as it lowers a body with no
+  header. `test_solution_inline_parity.py` draws a fraction under a question
+  with descenders: the key lost 52 px of the question before this fix.
+
+- **A tagged notes build logged two tagpdf errors for every challenge whose
+  hidden solution ends on a display.** In `{challenge}`, `{challenge*}` and
+  `{exercise}` a `\solution`, `\answer` or `\pf` opens a box that takes the
+  rest of the environment, and the student copy drops the box. A display that
+  ends that body (`align*`, `\[...\]`) sets the kernel's global `@endpe` flag,
+  which tells the next paragraph that it continues the one before the display,
+  and the flag outlived the dropped box. With tagging resumed,
+  `\end{challenge}` read it in vertical mode and closed a `<text>` that was
+  never opened, so `\end{document}` reported "The number of automatic begin
+  (N) and end (N+1) text para hooks differ" and "there is no open structure on
+  the stack". The PDF was still written and passed veraPDF; Math 126 Units
+  0–2 and Math 182 Units 1, 2 and 4 hit it. `\texlib@wrk@close` now puts
+  `@endpe` back as it was when the box opened. `{example}` binds the same
+  lead-in without a box and was never affected. The fixture
+  `examples/fixtures/Notes/challenge-solution-display.tex` is built by
+  `smoke_test.py --accessible` (`accessible.yml`) with `-halt-on-error`, so the
+  errors fail the gate.
+
 - **`\cref` to an exercise, challenge or procedure printed "??".** cleveref
   names theorem, definition, example and a few more on its own, and the theorem
   catalog never named the rest, so `\cref{exer:x}` gave "??" and a "reference
