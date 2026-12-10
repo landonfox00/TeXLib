@@ -1029,7 +1029,27 @@ def build_parser():
     return p
 
 
+def tolerate_unencodable_output():
+    """Print what the output encoding cannot hold as an escape, never raise.
+
+    Redirected to a file or a pipe on Windows, stdout is cp1252, and its error
+    handler is strict. A build echoes the engine's log, and a profile that
+    prints "Hawaiʻi" (U+02BB, not in cp1252) killed the CLI mid-build with a
+    UnicodeEncodeError: exit 1, no summary, the PDF already written. The
+    encoding is kept, so a reader of the stream gets what it expects; a
+    character it cannot carry comes out as \\u02bb. stderr already defaults to
+    backslashreplace, and is set here too so neither stream depends on that.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="backslashreplace")
+        except (AttributeError, ValueError):
+            # No stream (pythonw), or one that is not a TextIOWrapper.
+            pass
+
+
 def main(argv=None):
+    tolerate_unencodable_output()
     args = build_parser().parse_args(argv)
     return args.func(args)
 

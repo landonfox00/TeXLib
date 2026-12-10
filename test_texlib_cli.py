@@ -384,5 +384,28 @@ _h, _out = _reported([])
 ok &= check(not _h.fatal and _out == "",
             "no errors: report stays silent")
 
+# --- Output the console encoding cannot hold ---------------------------------
+# Redirected on Windows, stdout is cp1252 with a strict error handler, and a
+# build echoes the engine's log. The Hawaiʻi profile prints U+02BB, so the CLI
+# died mid-build with a UnicodeEncodeError and no summary. PYTHONIOENCODING
+# reproduces that stream on any platform; this file reconfigures its OWN stdout
+# at the top, which is why the suite never saw it, so the CLI runs in a child.
+import subprocess  # noqa: E402
+
+with tempfile.TemporaryDirectory() as _tmp:
+    _target = os.path.join(_tmp, "Hawaiʻi")
+    _env = dict(os.environ, PYTHONIOENCODING="cp1252")
+    _run = subprocess.run(
+        [sys.executable, os.path.join(HERE, "texlib_cli.py"),
+         "install", "--dry-run", "--target", _target],
+        capture_output=True, env=_env, timeout=120)
+    ok &= check(_run.returncode == 0,
+                "cp1252 stdout: a path outside cp1252 does not crash the CLI "
+                "(exit %d)" % _run.returncode)
+    ok &= check(b"UnicodeEncodeError" not in _run.stderr,
+                "cp1252 stdout: no UnicodeEncodeError traceback")
+    ok &= check(b"Hawai\\u02bbi" in _run.stdout,
+                "cp1252 stdout: the unencodable character is printed escaped")
+
 print("\nALL PASS" if ok else "\nFAILURES ABOVE")
 sys.exit(0 if ok else 1)

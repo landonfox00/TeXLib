@@ -585,6 +585,18 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
   "Exam Final" on the cover. The cover now uses `\GetExamTitle`, which is
   "Exam <number>" when no title is set.
 
+- **`texlib_cli.py` crashed on output its console encoding could not hold.**
+  Redirected to a file or a pipe on Windows, stdout is cp1252 with a strict
+  error handler, and a build echoes the engine's log. The University of
+  Hawaiʻi at Mānoa thesis profile prints U+02BB on its title page, so every
+  such build died mid-run with a `UnicodeEncodeError`: exit 1, no summary and
+  no conformance line, with the PDF already written. Any path outside cp1252
+  did the same to `install`, `uninstall` and `overleaf`. `main()` now sets both
+  streams to `backslashreplace`, keeping their encoding, so the character
+  prints as `ʻ` and the build carries on. `test_texlib_cli.py` runs the
+  CLI in a child process with `PYTHONIOENCODING=cp1252`, because the suite
+  reconfigures its own stdout and could not see this from inside.
+
 - **A tall one-line part answer covered the question above it.** In an inline
   key, a `{partsolution}` set on its header's line (`texlib_keyfit.runin`) kept
   its natural height, so a boxed answer or a fraction rose past the one line of
