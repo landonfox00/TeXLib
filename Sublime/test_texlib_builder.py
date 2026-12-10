@@ -1622,6 +1622,28 @@ def main():
     check("inline: silent when the document has no {partsolution}",
           "solutions-inline" not in disp2, repr(disp2[-200:]))
 
+    # (k1d) The exam overview is an OPT-IN, not a detection: autoexam declares
+    # it, and the engine notes has-overview only when exam-overview = true.
+    # Planned and compiled with \ShowOverview when on; reported and not built
+    # when off, and `full' (which skips the content gates) does not force it.
+    OV_META = ("variants=solutions,instructor,solutions-inline,overview\n"
+               "has-solutions=0\nhas-rubric=0\n"
+               "has-commonerrors=0\nhas-partsolution=0\nhas-overview=%s\n")
+    EXAM = r"\documentclass{autoexam}\begin{document}x\end{document}"
+    cmds, disp = run_builder(EXAM, options=["--texlib-mode=default"],
+                             aux_files={"doc.buildmeta": OV_META % "1"})
+    check("overview: planned and compiled with \\ShowOverview when on",
+          any("ShowOverview" in str(x) for c in cmds for x in c[0]),
+          [c[0][-1] for c in cmds])
+    for mode in ("default", "full"):
+        cmds, disp = run_builder(EXAM, options=["--texlib-mode=" + mode],
+                                 aux_files={"doc.buildmeta": OV_META % "0"})
+        check("overview: %s does not build it when exam-overview is off" % mode,
+              not any("ShowOverview" in str(x) for c in cmds for x in c[0]),
+              [c[0][-1] for c in cmds])
+        check("overview: %s says why it skipped it" % mode,
+              "exam-overview is not set to true" in disp, repr(disp[-300:]))
+
     # The declaration and the rendering must not drift apart: a class that keys
     # anything off \ifsolinline should declare the variant, and one that does
     # not should not claim it.

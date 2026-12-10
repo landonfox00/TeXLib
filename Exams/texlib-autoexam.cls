@@ -109,7 +109,7 @@
 % quiz -- texlib-solutions.sty keys \workbox and \stretch off \ifsolinline, so a
 % plain `solutions' build drops the reserved answer space and no longer matches
 % the blank copy's geometry.
-\TeXLibDeclareVariants{solutions,instructor,solutions-inline}
+\TeXLibDeclareVariants{solutions,instructor,solutions-inline,overview}
 
 % Versioning is autoexam-specific (not part of texlib-build).
 \newif\if@autoexam@versioned
@@ -589,8 +589,86 @@
 	% returns immediately when no versions are declared.  Keeping the TeX
 	% side conditional-free avoids an open \ifx on the stack when Lua
 	% sprints \enddocument, which would otherwise produce a benign but
-	% confusing "incomplete \ifx" warning.
-	\directlua{texlib.autoexam_run_versions()}%
+	% confusing "incomplete \ifx" warning. The overview build takes the other
+	% branch, which also ends the document from Lua; \@firstoftwo picks it with
+	% the conditional already closed.
+	\IfMetaTrueTF{exam-overview}{\TeXLibNoteOverview}{}%
+	\ifdefined\ShowOverview
+		\expandafter\@firstoftwo
+	\else
+		\expandafter\@secondoftwo
+	\fi
+	{\directlua{texlib.autoexam_overview()}}%
+	{\directlua{texlib.autoexam_run_versions()}}%
+}
+
+% ==============================================================================
+% Exam overview: the "what to expect" handout
+% ==============================================================================
+% With exam-overview = true (a class option, \metasetup or coursemeta.tex) a
+% default build also writes <base>_overview.pdf: the exam's title and date, how
+% many problems on how many pages for how many points, the sections it covers,
+% one row per problem saying what it asks and where to study it, and the exam's
+% instructions. It is the `overview' build variant (\ShowOverview), and
+% autoexam_overview in problem_engine.lua writes it from the exam's own body,
+% so nothing on it can drift from the exam. No problem's statement is set.
+%
+% \problemoverview{<id>}{summary = ..., study = ..., section = ...}, in the
+% preamble, says it for this exam; the bank's own summary/study/section keys
+% are the fallback, then the problem's topic. Brace a value that holds a comma.
+% In the body it does nothing, so it can also sit beside its \problem.
+\NewDocumentCommand{\problemoverview}{ m +m }{%
+	\directlua{texlib.set_problem_overview(
+		"\luaescapestring{#1}", "\luaescapestring{\detokenize{#2}}")}%
+}
+\AtBeginDocument{\RenewDocumentCommand{\problemoverview}{ m +m }{}}
+% \overviewtopic{<topic key>}{<words>} names a bank topic for the rows that fall
+% back to it (`ibp' would otherwise read "Ibp"). Course-wide, in preamble.tex,
+% which every class reads: texlib-coursemeta.sty defines it to do nothing.
+\RenewDocumentCommand{\overviewtopic}{ m +m }{%
+	\directlua{texlib.set_overview_topic(
+		"\luaescapestring{#1}", "\luaescapestring{\detokenize{#2}}")}%
+}
+
+\newcommand{\AutoExamOverviewHeadCell}[1]{\textbf{#1}}
+\newcommand{\AutoExamOverviewPageRule}{\hline}
+% #1 problems, #2 pages, #3 the points summed over every problem (empty when
+% a problem's points are left to the bank; not printed, since an exam that
+% drops a problem is worth less than its sum and its instructions say what it
+% is worth), #4 the sections covered.
+\newcommand{\AutoExamOverviewBegin}[4]{%
+	\pagestyle{empty}%
+	\thispagestyle{empty}%
+	\begin{center}
+		{\huge \GetExamTitle: What to Expect}\par\vspace{0.4em}
+		{\Large \GetCourse}\par\vspace{0.1em}
+		\sbox\z@{\GetTermSection}%
+		\ifdim\wd\z@>\z@ {\large\GetTermSection}\par\fi
+		\sbox\z@{\GetExamDate}%
+		\ifdim\wd\z@>\z@ {\large\GetExamDate}\par\fi
+	\end{center}
+	\vspace{0.8em}
+	\noindent #1 \ifnum#1=\@ne problem\else problems\fi\ on
+	#2 \ifnum#2=\@ne page\else pages\fi.%
+	\ifx\relax#4\relax\else\ Sections covered: #4.\fi\par
+}
+% #1 the block's title (empty for an exam with one untitled block), #2 the
+% column spec, #3 the header row. The tabular closes in \AutoExamOverviewBlockEnd.
+\newcommand{\AutoExamOverviewBlockBegin}[3]{%
+	\par\bigskip
+	\ifx\relax#1\relax\else\noindent{\large\bfseries #1}\par\smallskip\fi
+	\begingroup
+	\renewcommand{\arraystretch}{1.3}%
+	\ifdefined\TeXLibAccessibleMode\tagpdfsetup{table/header-rows={1}}\fi
+	\noindent\begin{tabular}{#2}#3\hline
+}
+\newcommand{\AutoExamOverviewBlockEnd}{\end{tabular}\endgroup\par}
+% #1 a sentence on the shuffle, or empty.
+\newcommand{\AutoExamOverviewEnd}[1]{%
+	\par\bigskip
+	\ifx\relax#1\relax\else\noindent #1\par\bigskip\fi
+	\noindent{\large\bfseries On the day}\par\smallskip
+	\TeXLibInstructionsContent{exam}\par
 }
 
 % The {solution} / {partsolution} boxes and the grading-rubric overlay machinery

@@ -453,6 +453,46 @@ child"). The model answer and its `\rubric` lines go in the problem's
 inline key keeps them and sets the answer after them. The spacing defaults to
 `\texlibessayspacing` (0.33in).
 
+### The exam overview: what to expect
+
+`exam-overview = true` (a class option, `\meta` or `coursemeta.tex`) makes a
+default build also write `<base>_overview.pdf`, a one-page handout for students
+before the exam. It gives the exam's title, course, term and date; how many
+problems on how many pages; the sections covered; one row per problem with its
+section, what it asks, its points and where to study; and the exam's own
+instructions under "On the day". No problem statement is on it. A sample is
+`examples/fixtures/Exams/exam-overview.tex`.
+
+The handout is read from the exam's body, so it matches the exam. The rows
+follow the shuffle: under `\shuffle[pages]` they are grouped by page (i., ii.,
+...) and numbered within a page, under `\shuffle` they carry no number, and an
+unshuffled exam gives each problem's number and page. A second version adds a
+line saying the order changes between versions.
+
+A row's description is, first found:
+
+1. `\problemoverview{<id>}{summary = ...}` in the exam's preamble;
+2. the bank problem's `summary` key;
+3. its `topic` key, as words (`quadratic-models` reads "Quadratic models"), or
+   as `\overviewtopic{<topic>}{<words>}` names it. Put those in a course's
+   `preamble.tex` once: `\overviewtopic{ibp}{Integration by parts}`.
+
+`study` (the last column) and `section` come from `\problemoverview`, then the
+bank. Brace a value that holds a comma:
+
+```latex
+\problemoverview{u3_projectile_model}{study = {Similar to Quiz 3}}
+\problemoverview{u3_power_transform_pair}{
+	summary = {Graph two transformations of $y = x^3$, $x^4$ or $x^5$}}
+```
+
+A `\problem` written as a filter (`\problem{section=3.4, topic=...}`) draws a
+different problem on each version, so its row uses the filter's own keys. The
+Points column is left out when no problem gives its points in the source, and
+the Where-to-study column when no problem has a `study`. The off value is the
+default, so a review or a coworker's exam gets no extra PDF; build mode
+`overview` (Ctrl+Shift+B) writes the handout alone, whatever the key says.
+
 ### Smart columns
 
 `\begin{problems} ... \end{problems}`

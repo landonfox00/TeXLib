@@ -560,12 +560,42 @@ end
 
 -- Parse a "key=val, key=val" string into a table.
 -- Whitespace around keys and values is ignored.
+-- key = value pairs, split at the commas outside braces, so a value may hold a
+-- comma when it is braced: summary = {graph $y = x^3$, $x^4$ and $x^5$}. One
+-- pair of braces around a whole value is removed.
 local function parse_meta(meta_str)
-	local meta = {}
-	for pair in meta_str:gmatch("[^,]+") do
-		local key, val = pair:match("([^=]+)=(.+)")
-		if key and val then
-			meta[key:match("^%s*(.-)%s*$")] = val:match("^%s*(.-)%s*$")
+	local meta, pieces = {}, {}
+	local depth, start, i, n = 0, 1, 1, #meta_str
+	while i <= n do
+		local c = meta_str:sub(i, i)
+		if c == "\\" then
+			i = i + 1
+		elseif c == "{" then
+			depth = depth + 1
+		elseif c == "}" then
+			depth = depth - 1
+		elseif c == "," and depth == 0 then
+			pieces[#pieces + 1] = meta_str:sub(start, i - 1)
+			start = i + 1
+		end
+		i = i + 1
+	end
+	pieces[#pieces + 1] = meta_str:sub(start)
+	for _, pair in ipairs(pieces) do
+		local key, val = pair:match("^%s*([^=]-)%s*=%s*(.-)%s*$")
+		if key and key ~= "" and val and val ~= "" then
+			local inner = val:match("^{(.*)}$")
+			if inner then
+				-- Only when the first brace closes at the end: "{a}{b}" keeps both.
+				local d, ok = 0, true
+				for j = 1, #inner do
+					local ch = inner:sub(j, j)
+					if ch == "{" then d = d + 1 elseif ch == "}" then d = d - 1 end
+					if d < 0 then ok = false; break end
+				end
+				if ok and d == 0 then val = inner end
+			end
+			meta[key] = val
 		end
 	end
 	return meta
@@ -2453,6 +2483,294 @@ function autoexam_scorepage(max_rows)
 	-- follows in the document will ship this page naturally, avoiding a
 	-- spurious empty page between the last score page and scratch work.
 	close_table(grand_total, true)
+end
+
+-- ============================================================
+-- EXAM OVERVIEW: the "what to expect" handout
+-- ============================================================
+-- An `overview' build (\ShowOverview, planned when exam-overview = true) does
+-- not typeset the exam. It reads the body as text, the way the score-sheet
+-- prescan does, finds every \problem call in its {problems} / {mcproblems}
+-- block and page, and sets a one-page list of what each problem asks: its
+-- section, a short description, its points and where to study for it. Nothing
+-- of a problem's statement is set, so the handout can go to students before
+-- the exam. Labels follow the exam's shuffle: with \shuffle[pages] the pages
+-- are i, ii, ... and the problems on each 1, 2, ...; with \shuffle the
+-- problems carry no number at all; unshuffled, they are numbered as printed.
+--
+-- A problem's description is, first found: the summary given by
+-- \problemoverview{id}{summary = ...} in the exam's preamble, the bank's own
+-- `summary' key, then its `topic' key made readable. `study' is found the same
+-- way (\problemoverview, then the bank). \overviewtopic{key}{words} names a
+-- topic for the fallback. A \problem written as a filter
+-- (\problem{section=3.4, topic=...}) is described by the filter's keys, since
+-- the problem it draws differs from version to version.
+
+overview_notes = {}
+overview_topics = {}
+
+-- \overviewtopic{ibp}{Integration by parts}: the words for a topic key, set
+-- once for a course (its preamble.tex) and used wherever a row falls back to
+-- the topic.
+function set_overview_topic(key, name)
+	overview_topics[key:match("^%s*(.-)%s*$")] = name
+end
+
+function set_problem_overview(id, kv)
+	overview_notes[id:match("^%s*(.-)%s*$")] = parse_meta(kv)
+end
+
+local ROMAN = { "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x",
+	"xi", "xii", "xiii", "xiv", "xv", "xvi", "xvii", "xviii", "xix", "xx" }
+
+-- Every \problem call in a chunk, in order: { pts = <first [..] or ''>,
+-- query = <the {..} argument> }. Comment-aware, and \problems (the
+-- environment's name) is not a call.
+local function scan_problem_calls(chunk)
+	local out, i, n = {}, 1, #chunk
+	while true do
+		local s, e = find_uncommented(chunk, "\\problem", i)
+		if not s then break end
+		i = e + 1
+		local nextc = chunk:sub(e + 1, e + 1)
+		if nextc == "[" or nextc == "{" or nextc:match("%s") then
+			local j, opts = e + 1, {}
+			while true do
+				while j <= n and chunk:sub(j, j):match("%s") do j = j + 1 end
+				if chunk:sub(j, j) ~= "[" then break end
+				local close = chunk:find("]", j + 1, true)
+				if not close then break end
+				opts[#opts + 1] = chunk:sub(j + 1, close - 1)
+				j = close + 1
+			end
+			if chunk:sub(j, j) == "{" then
+				local depth, k = 0, j
+				while k <= n do
+					local c = chunk:sub(k, k)
+					if c == "\\" then k = k + 1
+					elseif c == "{" then depth = depth + 1
+					elseif c == "}" then
+						depth = depth - 1
+						if depth == 0 then break end
+					end
+					k = k + 1
+				end
+				out[#out + 1] = {
+					pts = (opts[1] or ""):match("^%s*(.-)%s*$"),
+					query = chunk:sub(j + 1, k - 1):match("^%s*(.-)%s*$"),
+				}
+				i = k + 1
+			end
+		end
+	end
+	return out
+end
+
+-- The sum of a points CSV ("4,2" -> 6), or nil when a value is not a number.
+local function sum_points(csv)
+	if csv == "" then return nil end
+	local total = 0
+	for v in csv:gmatch("[^,]+") do
+		local x = tonumber((v:gsub("%s", "")))
+		if not x then return nil end
+		total = total + x
+	end
+	return total
+end
+
+local function fmt_points(x)
+	if x == math.floor(x) then return string.format("%d", x) end
+	return (string.format("%.2f", x):gsub("0+$", ""):gsub("%.$", ""))
+end
+
+-- "quadratic-models" -> "Quadratic models", unless \overviewtopic named it.
+local function readable_topic(t)
+	if overview_topics[t] then return overview_topics[t] end
+	t = (t or ""):gsub("[-_]", " ")
+	return (t:gsub("^%l", string.upper))
+end
+
+-- Sections in reading order: 1.4 < 2.5 < 3.10 < A.7, numbers before letters.
+local function section_less(a, b)
+	local function key(s)
+		local parts = {}
+		for p in s:gmatch("[^%.]+") do
+			local n = tonumber(p)
+			parts[#parts + 1] = n and { 0, n } or { 1, p }
+		end
+		return parts
+	end
+	local ka, kb = key(a), key(b)
+	for i = 1, math.max(#ka, #kb) do
+		local x, y = ka[i], kb[i]
+		if not x then return true end
+		if not y then return false end
+		if x[1] ~= y[1] then return x[1] < y[1] end
+		if x[2] ~= y[2] then
+			if x[1] == 0 then return x[2] < y[2] end
+			return tostring(x[2]) < tostring(y[2])
+		end
+	end
+	return false
+end
+
+-- What the handout says about one \problem call.
+local function describe_call(call)
+	local meta, note = {}, {}
+	if call.query:find("=") then
+		meta = parse_meta(call.query)
+	else
+		local p = problem_db[call.query]
+		if p then
+			meta = p.meta
+		else
+			texio.write_nl("AutoExam WARNING: overview: no problem '" ..
+				call.query .. "' in the loaded banks.")
+		end
+		note = overview_notes[call.query] or {}
+	end
+	local summary = note.summary or meta.summary
+	if not summary or summary == "" then
+		summary = (meta.topic and meta.topic ~= "") and readable_topic(meta.topic)
+			or "\\textit{(no description)}"
+	end
+	return {
+		section = note.section or meta.section or "",
+		summary = summary,
+		study   = note.study or meta.study or "",
+		points  = sum_points(call.pts),
+	}
+end
+
+function autoexam_overview()
+	local body = autoexam_read_body()
+	if not body then
+		tex.error("AutoExam: overview: cannot read the document body.")
+		return
+	end
+
+	-- Problem-section blocks in document order, each split into pages on
+	-- \newpage, exactly as prescan_problems counts them.
+	local blocks, cursor = {}, 1
+	while true do
+		local bs, be, env = find_problems_marker(body, "begin", cursor)
+		if not bs then break end
+		local es, ee = find_section_end(body, env, be + 1)
+		if not es then break end
+		local title = body:sub(bs, be):match("%[(.*)%]$")
+		blocks[#blocks + 1] = { env = env, title = title, text = body:sub(be + 1, es - 1) }
+		cursor = ee + 1
+	end
+
+	local grain = autoexam_shuffle_pages and autoexam_shuffle_grain or "none"
+	local by_page = (grain == "pages")
+	local numbered = (grain == "none" or grain == "choices")
+
+	local sections_seen, sections = {}, {}
+	local total, all_points = 0, true
+	local nproblems, page, qno = 0, 1, 0
+	local out = {}
+	local function emit(s) out[#out + 1] = s end
+
+	-- First pass: describe every call, so the column set is known.
+	for _, b in ipairs(blocks) do
+		b.pages = {}
+		for chunk in (b.text .. "\n\\newpage\n"):gmatch("(.-)\n?\\newpage") do
+			local calls = {}
+			for _, c in ipairs(scan_problem_calls(chunk)) do
+				calls[#calls + 1] = describe_call(c)
+			end
+			b.pages[#b.pages + 1] = calls
+		end
+	end
+	local any_study, any_points = false, false
+	for _, b in ipairs(blocks) do
+		for _, calls in ipairs(b.pages) do
+			for _, d in ipairs(calls) do
+				if d.study ~= "" then any_study = true end
+				if d.points then any_points = true else all_points = false end
+			end
+		end
+	end
+
+	-- Column spec and header.
+	local cols, head = {}, {}
+	if by_page then
+		cols[#cols + 1] = "l"; head[#head + 1] = "Page"
+		cols[#cols + 1] = "l"; head[#head + 1] = ""
+	elseif numbered then
+		cols[#cols + 1] = "l"; head[#head + 1] = "Problem"
+		cols[#cols + 1] = "l"; head[#head + 1] = "Page"
+	end
+	cols[#cols + 1] = "l"; head[#head + 1] = "Section"
+	local width = any_study and 0.42 or 0.62
+	if not any_points then width = width + 0.08 end
+	cols[#cols + 1] = ">{\\raggedright\\arraybackslash}p{" .. width .. "\\linewidth}"
+	head[#head + 1] = "What you will do"
+	if any_points then cols[#cols + 1] = "r"; head[#head + 1] = "Points" end
+	if any_study then
+		cols[#cols + 1] = ">{\\raggedright\\arraybackslash}p{0.2\\linewidth}"; head[#head + 1] = "Where to study"
+	end
+	local colspec = "@{}" .. table.concat(cols, " ") .. "@{}"
+	local header = "\\AutoExamOverviewHeadCell{" ..
+		table.concat(head, "}&\\AutoExamOverviewHeadCell{") .. "}\\\\"
+
+	local npages_labelled = 0
+	for bi, b in ipairs(blocks) do
+		local title = b.title
+		if (not title or title == "") and #blocks > 1 then
+			title = (b.env == "mcproblems") and "Multiple Choice" or "Free Response"
+		end
+		emit("\\AutoExamOverviewBlockBegin{" .. (title or "") .. "}{" .. colspec .. "}{" .. header .. "}")
+		for gi, calls in ipairs(b.pages) do
+			if #calls > 0 then
+				npages_labelled = npages_labelled + 1
+				if by_page and gi > 1 then emit("\\AutoExamOverviewPageRule") end
+			end
+			for ci, d in ipairs(calls) do
+				nproblems = nproblems + 1
+				qno = qno + 1
+				if d.section ~= "" and not sections_seen[d.section] then
+					sections_seen[d.section] = true
+					sections[#sections + 1] = d.section
+				end
+				if d.points then total = total + d.points end
+				local cells = {}
+				if by_page then
+					cells[#cells + 1] = (ci == 1) and (ROMAN[npages_labelled] or tostring(npages_labelled)) .. "." or ""
+					cells[#cells + 1] = ci .. "."
+				elseif numbered then
+					cells[#cells + 1] = tostring(qno)
+					cells[#cells + 1] = tostring(page)
+				end
+				cells[#cells + 1] = (d.section ~= "") and d.section or "---"
+				cells[#cells + 1] = d.summary
+				if any_points then cells[#cells + 1] = d.points and fmt_points(d.points) or "" end
+				if any_study then cells[#cells + 1] = d.study end
+				emit(table.concat(cells, " & ") .. " \\\\")
+			end
+			if gi < #b.pages then page = page + 1 end
+		end
+		if bi < #blocks then page = page + 1 end
+		emit("\\AutoExamOverviewBlockEnd")
+	end
+
+	table.sort(sections, section_less)
+	local note = ""
+	if #autoexam_versions > 1 then
+		if grain == "pages" then
+			note = "Each version of the exam has these pages in a different order; " ..
+				"the problems on a page stay together."
+		elseif grain == "problems" then
+			note = "Each version of the exam has these problems in a different order."
+		end
+	end
+	local points = (any_points and all_points) and fmt_points(total) or ""
+	tex.sprint("\\AutoExamOverviewBegin{" .. nproblems .. "}{" .. page ..
+		"}{" .. points .. "}{" .. table.concat(sections, ", ") .. "}")
+	for _, s in ipairs(out) do tex.sprint(s) end
+	tex.sprint("\\AutoExamOverviewEnd{" .. note .. "}")
+	tex.sprint("\\enddocument")
 end
 
 -- Publish the engine's private namespace as the single global `texlib`. Every

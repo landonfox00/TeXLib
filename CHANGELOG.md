@@ -32,6 +32,20 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
   `why-links`), on unless set to `false` as a class option or in
   `coursemeta.tex`; an aid that is off prints nothing.
 
+- **An exam can write its students' "what to expect" handout.** With
+  `exam-overview = true`, a default `autoexam` build also writes
+  `<base>_overview.pdf`: the exam's date, its problem and page count, the
+  sections it covers, one row per problem (section, description, points, where
+  to study) and the exam's instructions, with no problem statement. It is read
+  from the exam's body, so it cannot drift from the exam, and its rows follow
+  `\shuffle[pages]` (by page) or `\shuffle` (unnumbered).
+  `\problemoverview{id}{summary = ..., study = ...}` describes a problem for one
+  exam; a bank's `summary` and `study` keys do it for every exam, and its
+  `topic` is the fallback (`\overviewtopic{ibp}{Integration by parts}` names a
+  topic once for a course). It is the new `overview` build variant
+  (`\ShowOverview`), planned only when the key is on, and build mode `overview`
+  writes it alone. Bank header values may now hold a comma inside braces.
+
 - **Exam and review aids (`texlib-examaids.sty`, loaded by `autoexam`, `quiz`,
   `bank` and `didactic`).** `\checkanswer[prompt]` asks for a check after a
   part, with no points; `check-answers = false` drops every prompt, so a bank

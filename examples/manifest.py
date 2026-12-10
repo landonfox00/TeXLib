@@ -264,6 +264,18 @@ EXAMPLES = [
             note="The same body with every aid switched off by class option: "
                  "the boxes, slogans, links, appendix and check prompts go, "
                  "the blanks and lines stay."),
+    Example("examples/fixtures/Exams", "exam-overview.tex", "fixture", _FIXTURE,
+            expect=["Exam 1: What to Expect", "OVTOPICMARK", "Formula recall",
+                    "OVSUMMARYMARK", "OVBANK", "5.4.6",
+                    "OVSTUDYMARK", "5.4", "R.1", "R.7", "ii.",
+                    "Each version of the exam has these pages",
+                    "Answers will not propagate"],
+            absent=["EXCHECKMARK", "EXRECALLMARK", "EXESSAYMARK",
+                    "Solve each equation"],
+            note="The exam overview handout (\\ShowOverview): descriptions "
+                 "from a bank summary, a \\problemoverview note and a topic "
+                 "fallback; a braced comma in a bank key; page labels under "
+                 "\\shuffle[pages]; and no problem statement on the page."),
     Example("examples/fixtures/Exams", "exam-aids-review.tex", "fixture", _FIXTURE,
             expect=["EXCHECKMARK", "Check your answer", "EXRECALLMARK",
                     "EXESSAYMARK"],
