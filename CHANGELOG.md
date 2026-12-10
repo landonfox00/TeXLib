@@ -579,6 +579,12 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
 
 ### Fixed
 
+- **An exam's cover ignored `exam-title`.** The running header, and now the
+  exam overview, used `\GetExamTitle`, but `\maketitle` set "Exam <number>" by
+  hand, so `exam-number = {Final}` with `exam-title = {Final Exam}` still put
+  "Exam Final" on the cover. The cover now uses `\GetExamTitle`, which is
+  "Exam <number>" when no title is set.
+
 - **A tall one-line part answer covered the question above it.** In an inline
   key, a `{partsolution}` set on its header's line (`texlib_keyfit.runin`) kept
   its natural height, so a boxed answer or a fraction rose past the one line of

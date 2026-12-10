@@ -1264,7 +1264,7 @@
 	\thispagestyle{headandfoot}%
 	% ---- title block ---------------------------------------------------------
 	\begin{center}
-		\huge Exam \GetExamNumber \\
+		\huge \GetExamTitle \\
 		\LARGE \GetCourse \\
 		\vspace{0.1em}
 		% Term + section, relocated here from the running header (which now
