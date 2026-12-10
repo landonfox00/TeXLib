@@ -247,19 +247,20 @@ EXAMPLES = [
     Example("examples/fixtures/Notes", "teaching-aids.tex", "fixture", _FIXTURE,
             expect=["WHYCAREMARK", "GLANCEMARK", "RUSHMARK", "SLOGANINMARK",
                     "SLOGANAFTERMARK", "(why?)", "CHECKMARK", "RECALLMARK",
-                    "ESSAYMARK", "WHYENTRYMARK", "Exercise 5.4.5",
-                    "SKIPMARK"],
+                    "ESSAYMARK", "WHYENTRYMARK", "Exercise 5.4.6",
+                    "SKIPMARK", "Slogan 5.4.3"],
             absent=["UNUSEDWHYMARK"],
             note="Every aid of texlib-pedagogy.sty and texlib-examaids.sty "
                  "switched on. UNUSEDWHYMARK is an appendix entry no \\why "
-                 "asks for, which must not print. 'Exercise 5.4.5' is a "
+                 "asks for, which must not print. 'Exercise 5.4.6' is a "
                  "\\cref to an exercise: cleveref had no name for one and "
-                 "printed '??'."),
+                 "printed '??'. 'Slogan 5.4.3' is a numbered {slogan} on the "
+                 "shared counter; the {slogan*} after it is unnumbered."),
     Example("examples/fixtures/Notes", "teaching-aids-off.tex", "fixture", _FIXTURE,
             expect=["RECALLMARK", "ESSAYMARK"],
             absent=["WHYCAREMARK", "GLANCEMARK", "RUSHMARK", "SLOGANINMARK",
                     "SLOGANAFTERMARK", "(why?)", "CHECKMARK", "WHYENTRYMARK",
-                    "SKIPMARK"],
+                    "SKIPMARK", "Slogan"],
             note="The same body with every aid switched off by class option: "
                  "the boxes, slogans, links, appendix and check prompts go, "
                  "the blanks and lines stay."),

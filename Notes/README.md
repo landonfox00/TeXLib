@@ -149,16 +149,18 @@ same body with every aid off.
 
 | Aid | Key |
 |-----|-----|
-| `\slogan` | `slogans` |
+| `{slogan}` | `slogans` |
 | `{ataglance}` | `at-a-glance` |
 | `{whycare}` | `why-care` |
 | `{inarush}`, `\skipto` | `in-a-rush` |
 | `\why` | `why-links` |
 | `\checkanswer` | `check-answers` |
 
-`\slogan{text}` — a result in words, one centered italic line. Put it as the
-last line inside the result's box or straight after the box.
-`\texlibslogan` restyles every slogan.
+`\begin{slogan}[title] ... \end{slogan}` — a result in words, in its own box
+(olive), numbered with the theorems like a proposition: "Slogan 5.4.3".
+`{slogan*}` is unnumbered, `\slog` is the alias, and
+`\texlibtheoremsetup{slogan-color=...}` recolors it. Off, a slogan prints
+nothing and does not take a number.
 
 `\begin{ataglance}[title] ... \end{ataglance}` — the section's results, listed
 where it starts (gray box, "At a glance"). `\begin{whycare}[title]` — what the
@@ -198,7 +200,7 @@ handout of them all. The back links settle on the second pass, like any
 
 #### Theorem-style (boxed)
 
-`theorem`, `definition`, `corollary`, `proposition`, `lemma`,
+`theorem`, `definition`, `corollary`, `proposition`, `slogan`, `lemma`,
 `conjecture`, `procedure`, `challenge` — all share a numbering
 counter, all rendered with sharp-corner tcolorbox frames.
 

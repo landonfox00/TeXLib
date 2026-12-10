@@ -19,7 +19,9 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
   not have.
 
 - **Reading aids for lecture notes (`texlib-pedagogy.sty`, loaded by
-  `didactic`).** `\slogan{...}` states a result in words under it. Three boxes
+  `didactic`).** `{slogan}` states a result in words, in its own box numbered
+  with the theorems like a proposition (`{slogan*}` unnumbered; also in
+  `pset`, which has no off switch for it). Three boxes
   open a section: `{ataglance}` (its results), `{whycare}` (what it is for) and
   `{inarush}` (what a reader in a hurry cannot skip), with `\keyitem{label}{text}`
   for a linked list of results and `\skipto{label}` for a one-line skip.
