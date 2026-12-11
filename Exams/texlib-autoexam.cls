@@ -94,7 +94,16 @@
 % \iffalse. The class itself therefore reads \ifrubric, and the alias is
 % re-taken at \begin{document} so downstream code sees the preamble's setting.
 \let\if@autoexam@rubric\ifrubric
-\AtBeginDocument{\let\if@autoexam@rubric\ifrubric}
+\AtBeginDocument{\ifrubric\@ax@src@rubrictrue\fi\let\if@autoexam@rubric\ifrubric}
+% A copy whose answers the version loop hides is the student's paper, so it
+% shows no rubric either: \rubrics in the source asks for rubrics in the KEYS.
+% A bare {commonerrors} block, \award marks and the cover's red "Rubrics" all
+% read \ifrubric alone, and each one reached every blank copy of a build that
+% declared \solutions and \rubrics. The loop calls this after it sets
+% \ifsolutions for a copy; a document with no \solutions never reaches it, so a
+% rubric raised on its own still shows.
+\newif\if@ax@src@rubric
+\newcommand{\@ax@copyrubric}{\ifsolutions\if@ax@src@rubric\rubrictrue\fi\else\rubricfalse\fi}
 \let\@autoexam@rubrictrue\rubrictrue
 \let\@autoexam@rubricfalse\rubricfalse
 

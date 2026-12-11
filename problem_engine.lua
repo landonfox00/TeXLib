@@ -2187,9 +2187,16 @@ function autoexam_run_versions()
 		for _, v in ipairs(versions) do copies[#copies+1] = { ver = v, sol = true } end
 	end
 
+	-- \@ax@copyrubric (texlib-autoexam.cls) then matches \ifrubric to the copy:
+	-- off on a blank copy, the source's request on a key. Through \csname, so a
+	-- class without it gets \relax.
 	local function set_sol(c)
-		if c.sol == true then tex.sprint("\\solutionstrue")
-		elseif c.sol == false then tex.sprint("\\solutionsfalse") end
+		if c.sol == true then tex.sprint("\\solutionstrue\\csname @ax@copyrubric\\endcsname")
+		elseif c.sol == false then tex.sprint("\\solutionsfalse\\csname @ax@copyrubric\\endcsname")
+		elseif solmode ~= "none" then
+			-- a builder's one-copy compile: \ifsolutions is the builder's
+			tex.sprint("\\csname @ax@copyrubric\\endcsname")
+		end
 	end
 
 	-- Fast path: a single copy with no page shuffle needs no temp file. It does

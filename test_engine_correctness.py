@@ -1058,6 +1058,56 @@ def scenario_byversion_expands():
             shutil.rmtree(tmp, ignore_errors=True)
 
 
+# =============================================================================
+# A student copy of a dual build says nothing about rubrics
+# =============================================================================
+# \solutions in the source makes one build typeset a blank copy and a key of
+# every version. With \rubrics too, every blank copy's cover printed a red
+# "Rubrics" under the date, on the paper handed to students, and a bare
+# {commonerrors} block printed in them too: both read \ifrubric alone.
+DUAL_RUBRIC_DOC = r"""\documentclass{autoexam}
+\versions{A, B}
+\solutions
+\rubrics
+\begin{document}
+\maketitle
+\begin{questions}
+\question[2] Say yes.
+\begin{solution}Yes.\rubric{1}{says it}\end{solution}
+\begin{commonerrors}\item CERRNEEDLE\end{commonerrors}
+\end{questions}
+\end{document}
+"""
+
+
+def scenario_dual_rubric_cover():
+    print("\n=== a dual build's student copies carry no rubric label ===")
+    tmp = tempfile.mkdtemp(prefix="texlib_dualrubric_")
+    try:
+        with open(os.path.join(tmp, "dual.tex"), "w", encoding="utf-8") as f:
+            f.write(DUAL_RUBRIC_DOC)
+        aux = os.path.join(tmp, "aux")
+        os.makedirs(aux)
+        for _ in range(2):
+            subprocess.run([LUALATEX, "-interaction=nonstopmode", "-output-directory=" + aux,
+                            "-shell-escape", "dual.tex"],
+                           cwd=tmp, capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", env=_texinputs_env(tmp), timeout=180)
+        pdf = os.path.join(aux, "dual.pdf")
+        check("the dual build wrote a PDF", os.path.exists(pdf))
+        if not os.path.exists(pdf):
+            return
+        text = flat(pdftext(pdf))
+        keys = len(re.findall(r"Solutions and Rubrics", text))
+        bare = len(re.findall(r"\bRubrics\b", text)) - keys
+        check("both keys say 'Solutions and Rubrics'", keys == 2, text[:400])
+        check("no blank copy says 'Rubrics'", bare == 0, f"{bare} bare label(s)")
+        cerr = text.count("CERRNEEDLE")
+        check("a bare {commonerrors} block prints in the two keys only", cerr == 2, f"{cerr} time(s)")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main():
     print("TeXLib problem-bank engine correctness tests\n")
     print(f"  build root: {_build_root()}  (override with TEXLIB_TEST_ROOT)")
@@ -1084,6 +1134,7 @@ def main():
     scenario_restarted_question_lists()
     scenario_page_points()
     scenario_byversion_expands()
+    scenario_dual_rubric_cover()
 
     print(f"\n{_PASS} passed, {_FAIL} failed")
     return 1 if _FAIL else 0

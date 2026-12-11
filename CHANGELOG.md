@@ -574,6 +574,17 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
   `test_engine_correctness.py` builds versions A to D of a document doing
   both.
 
+- **The student copies of an exam that declared `\solutions` and `\rubrics`
+  carried rubric material.** `\solutions` makes one build typeset a blank copy
+  and a key of every version, and the version loop hid the answers in the blank
+  copies, but `\ifrubric` stayed on in them. A bare `{commonerrors}` block and
+  `\award` marks both read `\ifrubric` alone, so they printed on the students'
+  paper, and every blank cover said "Rubrics" in red under the date. Each copy
+  the loop sets now gets `\ifrubric` to match: off in a blank copy, the
+  source's request in a key. A document that asks for rubrics without
+  `\solutions` is unchanged. `test_engine_correctness.py` builds such an exam
+  and counts both in each copy.
+
 - **A `\problem[...]` points list was checked against `\ppart` alone.** A
   bank written with the exam class's own `\part[n]` logged "has 0 part(s) but
   3 point value(s) given" for every multi-part problem, which buried any
