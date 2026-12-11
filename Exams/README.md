@@ -460,7 +460,10 @@ default build also write `<base>_overview.pdf`, a one-page handout for students
 before the exam. It gives the exam's title, course, term and date; how many
 problems on how many pages; the sections covered; one row per problem with its
 section, what it asks, its points and where to study; and the exam's own
-instructions under "On the day". No problem statement is on it. A sample is
+instructions under "On the day". No problem statement is on it. A problem's
+`section` may name a range, `section = 2.1--2.2`, or a list in braces,
+`section = {R.12, 5.6}`: its row prints it as written, and "Sections covered"
+counts each section it names once. A sample is
 `examples/fixtures/Exams/exam-overview.tex`.
 
 The handout is read from the exam's body, so it matches the exam. The rows

@@ -2614,6 +2614,24 @@ local function section_less(a, b)
 	return false
 end
 
+-- The sections a problem's section field names, for the "Sections covered"
+-- line: "R.12, 5.6" is two, and a range "2.1--2.2" counts its two ends. The
+-- table row keeps the field as written.
+local function covered_sections(field)
+	local out = {}
+	for item in (field or ""):gmatch("[^,]+") do
+		item = item:match("^%s*(.-)%s*$")
+		local a, b = item:match("^(.-)%s*%-%-+%s*(.-)$")
+		if a and a ~= "" and b ~= "" then
+			out[#out + 1] = a
+			out[#out + 1] = b
+		elseif item ~= "" then
+			out[#out + 1] = item
+		end
+	end
+	return out
+end
+
 -- What the handout says about one \problem call.
 local function describe_call(call)
 	local meta, note = {}, {}
@@ -2730,9 +2748,11 @@ function autoexam_overview()
 			for ci, d in ipairs(calls) do
 				nproblems = nproblems + 1
 				qno = qno + 1
-				if d.section ~= "" and not sections_seen[d.section] then
-					sections_seen[d.section] = true
-					sections[#sections + 1] = d.section
+				for _, sec in ipairs(covered_sections(d.section)) do
+					if not sections_seen[sec] then
+						sections_seen[sec] = true
+						sections[#sections + 1] = sec
+					end
 				end
 				if d.points then total = total + d.points end
 				local cells = {}

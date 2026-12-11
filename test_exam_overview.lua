@@ -119,6 +119,20 @@ T.set_overview_topic("complex", "Arithmetic with complex numbers")
 local named = overview_of(body, {})
 check("\\overviewtopic names a topic", named:find("Arithmetic with complex numbers", 1, true), named)
 
+T.define_problem_from_env("p_span", "topic=rational-functions, section=2.1--2.2", "Find STATEMENTMARK.")
+T.define_problem_from_env("p_two", "topic=equations, section={R.12, 5.6}", "Solve STATEMENTMARK.")
+local spans = overview_of([[
+\begin{problems}
+	\problem[2]{p_span}
+	\problem[2]{p_two}
+	\problem[2]{p_circle}
+\end{problems}
+]], {})
+check("a range keeps its dash in the row", spans:find("2.1--2.2 & Rational functions", 1, true), spans)
+check("a list keeps its comma in the row", spans:find("R.12, 5.6 & Equations", 1, true), spans)
+check("sections covered: a range and a list count each section once",
+	spans:find("{1.4, 2.1, 2.2, 5.6, R.12}", 1, true), spans)
+
 local missing = overview_of("\\begin{problems}\\problem{nope}\\end{problems}", {})
 check("an unknown id is reported, not fatal",
 	missing:find("no problem 'nope'", 1, true) and missing:find("\\enddocument", 1, true), missing)

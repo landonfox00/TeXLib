@@ -44,7 +44,9 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
   `topic` is the fallback (`\overviewtopic{ibp}{Integration by parts}` names a
   topic once for a course). It is the new `overview` build variant
   (`\ShowOverview`), planned only when the key is on, and build mode `overview`
-  writes it alone. Bank header values may now hold a comma inside braces.
+  writes it alone. Bank header values may now hold a comma inside braces. A
+  problem's `section` may be a range (`2.1--2.2`) or a braced list
+  (`{R.12, 5.6}`); "Sections covered" counts each section it names once.
 
 - **Exam and review aids (`texlib-examaids.sty`, loaded by `autoexam`, `quiz`,
   `bank` and `didactic`).** `\checkanswer[prompt]` asks for a check after a
