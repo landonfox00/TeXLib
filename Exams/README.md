@@ -463,7 +463,9 @@ section, what it asks, its points and where to study; and the exam's own
 instructions under "On the day". No problem statement is on it. A problem's
 `section` may name a range, `section = 2.1--2.2`, or a list in braces,
 `section = {R.12, 5.6}`: its row prints it as written, and "Sections covered"
-counts each section it names once. A sample is
+counts each section it names once (a range in one chapter names every section
+in it). That line joins consecutive sections of a chapter with a dash: 2.1,
+2.2, 2.3 and 2.5 print as "2.1--2.3, 2.5". A sample is
 `examples/fixtures/Exams/exam-overview.tex`.
 
 The handout is read from the exam's body, so it matches the exam. The rows

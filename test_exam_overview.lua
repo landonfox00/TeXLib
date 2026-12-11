@@ -131,7 +131,23 @@ local spans = overview_of([[
 check("a range keeps its dash in the row", spans:find("2.1--2.2 & Rational functions", 1, true), spans)
 check("a list keeps its comma in the row", spans:find("R.12, 5.6 & Equations", 1, true), spans)
 check("sections covered: a range and a list count each section once",
-	spans:find("{1.4, 2.1, 2.2, 5.6, R.12}", 1, true), spans)
+	spans:find("{1.4, 2.1--2.2, 5.6, R.12}", 1, true), spans)
+
+T.define_problem_from_env("p_long", "topic=review, section=R.9--R.11", "Do STATEMENTMARK.")
+T.define_problem_from_env("p_r12", "topic=review, section=R.12", "Do STATEMENTMARK.")
+T.define_problem_from_env("p_cross", "topic=graphs, section=3.1--5.3", "Do STATEMENTMARK.")
+T.define_problem_from_env("p_33", "topic=graphs, section=3.3", "Do STATEMENTMARK.")
+local runs = overview_of([[
+\begin{problems}
+	\problem[2]{p_long}
+	\problem[2]{p_r12}
+	\problem[2]{p_cross}
+	\problem[2]{p_33}
+	\problem[2]{p_two}
+\end{problems}
+]], {})
+check("sections covered: consecutive sections join with a dash, a gap does not",
+	runs:find("{3.1, 3.3, 5.3, 5.6, R.9--R.12}", 1, true), runs)
 
 local missing = overview_of("\\begin{problems}\\problem{nope}\\end{problems}", {})
 check("an unknown id is reported, not fatal",

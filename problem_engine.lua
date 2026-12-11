@@ -2614,22 +2614,56 @@ local function section_less(a, b)
 	return false
 end
 
+-- "R.12" -> "R", 12; nil for a section that does not end in a number.
+local function section_parts(s)
+	local prefix, n = s:match("^(.-)%.(%d+)$")
+	if prefix and prefix ~= "" then return prefix, tonumber(n) end
+end
+
 -- The sections a problem's section field names, for the "Sections covered"
--- line: "R.12, 5.6" is two, and a range "2.1--2.2" counts its two ends. The
--- table row keeps the field as written.
+-- line: "R.12, 5.6" is two, and a range "2.1--2.4" is every section from 2.1
+-- to 2.4. A range across chapters ("3.1--5.3") counts its two ends, since the
+-- sections between them are not known here. The table row keeps the field as
+-- written.
 local function covered_sections(field)
 	local out = {}
 	for item in (field or ""):gmatch("[^,]+") do
 		item = item:match("^%s*(.-)%s*$")
 		local a, b = item:match("^(.-)%s*%-%-+%s*(.-)$")
 		if a and a ~= "" and b ~= "" then
-			out[#out + 1] = a
-			out[#out + 1] = b
+			local pa, na = section_parts(a)
+			local pb, nb = section_parts(b)
+			if pa and pa == pb and na <= nb then
+				for n = na, nb do out[#out + 1] = pa .. "." .. n end
+			else
+				out[#out + 1] = a
+				out[#out + 1] = b
+			end
 		elseif item ~= "" then
 			out[#out + 1] = item
 		end
 	end
 	return out
+end
+
+-- Sorted sections as the handout prints them: a run of consecutive sections
+-- in one chapter is a range, "R.9--R.12".
+local function join_sections(sorted)
+	local out, i = {}, 1
+	while i <= #sorted do
+		local p, n = section_parts(sorted[i])
+		local j = i
+		if p then
+			while j < #sorted do
+				local q, m = section_parts(sorted[j + 1])
+				if q ~= p or m ~= n + (j + 1 - i) then break end
+				j = j + 1
+			end
+		end
+		out[#out + 1] = j > i and (sorted[i] .. "--" .. sorted[j]) or sorted[i]
+		i = j + 1
+	end
+	return table.concat(out, ", ")
 end
 
 -- What the handout says about one \problem call.
@@ -2787,7 +2821,7 @@ function autoexam_overview()
 	end
 	local points = (any_points and all_points) and fmt_points(total) or ""
 	tex.sprint("\\AutoExamOverviewBegin{" .. nproblems .. "}{" .. page ..
-		"}{" .. points .. "}{" .. table.concat(sections, ", ") .. "}")
+		"}{" .. points .. "}{" .. join_sections(sections) .. "}")
 	for _, s in ipairs(out) do tex.sprint(s) end
 	tex.sprint("\\AutoExamOverviewEnd{" .. note .. "}")
 	tex.sprint("\\enddocument")
