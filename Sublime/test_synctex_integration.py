@@ -58,6 +58,12 @@ sys.path.insert(0, TEXLIB_ROOT)
 
 
 from _testkit import install_native_builder  # noqa: E402
+
+# The schedule scenarios run the real builder on a publishable class, whose
+# publish step copies the PDF and puts a "<course> <term> Schedule" shortcut in
+# the desktop's Course Materials folder. Run locally, that left a shortcut to a
+# temp folder this test then deleted. Nothing here tests publishing.
+os.environ["TEXLIB_PUBLISH"] = "0"
 TexlibBuilder = install_native_builder()
 
 
