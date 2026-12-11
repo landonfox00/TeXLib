@@ -1004,6 +1004,60 @@ def scenario_page_points():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+# =============================================================================
+# \byversion picks its argument and leaves nothing behind it
+# =============================================================================
+# It used to typeset the chosen argument INSIDE its \ifcsname, with \else...\fi
+# still to come, so whatever read the next token got \else: a \foreach took it
+# as its loop body, and an & in an align* row ended the cell inside the
+# conditional ("Incomplete \ifcsname"). Each copy is built on its own, with the
+# version letter set the way a per-version exam file sets it.
+BYVERSION_DOC = r"""\documentclass{autoexam}
+\renewcommand{\theExamVersion}{%s}
+\begin{document}
+\begin{questions}
+\question Word \byversion{WORDA}{WORDB}{WORDC}.
+\begin{align*}
+	\byversion{y &= 1 \\ z &= 11}{y &= 2 \\ z &= 22}{y &= 3 \\ z &= 33}
+\end{align*}
+\begin{tikzpicture}
+	\byversion{\foreach \n in {1,2}}{\foreach \n in {1}}{\foreach \n in {1,2,3}}
+		\node at (\n,0) {DOT\n};
+\end{tikzpicture}
+\end{questions}
+\end{document}
+"""
+
+
+def scenario_byversion_expands():
+    print("\n=== \\byversion leaves nothing behind its argument ===")
+    want = {"A": ("WORDA", 1, 11, 2), "B": ("WORDB", 2, 22, 1),
+            "C": ("WORDC", 3, 33, 3), "D": ("WORDA", 1, 11, 2)}
+    for v, (word, y, z, dots) in want.items():
+        tmp = tempfile.mkdtemp(prefix="texlib_byversion_")
+        try:
+            with open(os.path.join(tmp, "byv.tex"), "w", encoding="utf-8") as f:
+                f.write(BYVERSION_DOC % v)
+            aux = os.path.join(tmp, "aux")
+            os.makedirs(aux)
+            proc = subprocess.run([LUALATEX, "-interaction=nonstopmode", "-output-directory=" + aux, "byv.tex"],
+                                  cwd=tmp, capture_output=True, text=True, encoding="utf-8",
+                                  errors="replace", env=_texinputs_env(tmp), timeout=180)
+            log = (proc.stdout or "") + (proc.stderr or "")
+            errs = [l for l in log.splitlines() if l.startswith("!") or re.search(r"\.tex:\d+:", l)]
+            check(f"version {v}: no TeX error", not errs, "; ".join(errs[:3]))
+            pdf = os.path.join(aux, "byv.pdf")
+            text = flat(pdftext(pdf)) if os.path.exists(pdf) else ""
+            check(f"version {v}: the text argument is {word}", word in text, text[:200])
+            tight = text.replace(" ", "")
+            check(f"version {v}: the align* rows are y = {y}, z = {z}",
+                  f"y={y}z={z}" in tight, text[:300])
+            got = len(re.findall(r"DOT\d", text))
+            check(f"version {v}: the \\foreach ran its body {dots} time(s)", got == dots, text[:300])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main():
     print("TeXLib problem-bank engine correctness tests\n")
     print(f"  build root: {_build_root()}  (override with TEXLIB_TEST_ROOT)")
@@ -1029,6 +1083,7 @@ def main():
     scenario_versioned_copies()
     scenario_restarted_question_lists()
     scenario_page_points()
+    scenario_byversion_expands()
 
     print(f"\n{_PASS} passed, {_FAIL} failed")
     return 1 if _FAIL else 0

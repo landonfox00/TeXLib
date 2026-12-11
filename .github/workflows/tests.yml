@@ -194,6 +194,8 @@ jobs:
   #   * test_read_body.lua          -- pure-texlua unit test of autoexam_read_body:
   #     the version loop's body starts and ends at the first \begin{document} /
   #     \end{document} that is not in a comment. Same job for the same reason.
+  #   * test_part_points.lua        -- pure-texlua unit test: a \problem[...]
+  #     points list checked against both \ppart and the exam class's \part[n].
   #   * test_shuffle.lua -- the permutation core (problem_shuffle.lua) under
   #     texlua alone: bijection, determinism, seed-sensitivity, extra-credit
   #     pinning. Pure logic, but texlua ships only with TeX Live, so it rides
@@ -241,6 +243,7 @@ jobs:
             cat /etc/texlib-ci/manifest
             texlua test_exam_seed.lua
             texlua test_read_body.lua
+            texlua test_part_points.lua
             python3 Sublime/test_biber_integration.py
             python3 Sublime/test_accessible_settle_integration.py
             python3 Sublime/test_shuffle_integration.py

@@ -1325,14 +1325,28 @@ function define_problem_from_env(id, meta_str, body_str)
 			solution:match('%S') ~= nil, id, src_file, src_line)
 	end
 
-	-- Count \ppart occurrences (free-response per-part validation).  Append a
-	-- space so a trailing \ppart still matches the [^%a] guard.
+	-- Count \ppart occurrences: they take their points and stretch from the
+	-- \problem call's lists.  Append a space so a trailing \ppart still matches
+	-- the [^%a] guard.
 	local _, part_count = (content .. " "):gsub("\\ppart[^%a]", "")
+	-- The exam class's own \part, which a bank may use instead.  It never sees
+	-- the \problem call's lists: its points are its own [n], if it has one.
+	-- Recorded only to check a points list against; part_count alone drives
+	-- point injection and stretch.
+	local exam_part_points = {}
+	local at = 1
+	while true do
+		local _, e = content:find("\\part%f[^%a]", at)
+		if not e then break end
+		local opt = content:match("^%s*(%b[])", e + 1)
+		exam_part_points[#exam_part_points + 1] = opt and opt:sub(2, -2):match("^%s*(.-)%s*$") or false
+		at = e + 1
+	end
 
 	problem_db[id] = {
 		meta = meta, content = content, stem = stem, solution = solution,
 		is_mc = is_mc, choices_plan = choices_plan, choices_env = choices_env,
-		part_count = part_count,
+		part_count = part_count, exam_part_points = exam_part_points,
 		source_file = src_file, source_line = src_line,
 	}
 	source_map[id] = { file = src_file, line = src_line }
@@ -1380,12 +1394,32 @@ function get_problem(query_str, pts_list)
 
 	if not match then problem_not_found(query_str); return end
 
-	-- Validate per-part point count (warn when |p|>1 and |p|≠k).
+	-- Validate a per-part points list (|p|>1) against the problem's parts.
 	if pts_list then
-		local pc = match.part_count or 0
+		local warn = function(msg)
+			texio.write_nl("AutoExam WARNING: problem '" .. (match.meta.id or query_str) .. "' " .. msg)
+		end
+		local own = match.exam_part_points or {}
+		local pc = (match.part_count or 0) + #own
 		if #pts_list ~= pc then
-			texio.write_nl("AutoExam WARNING: problem '" .. (match.meta.id or query_str) ..
-				"' has " .. pc .. " part(s) but " .. #pts_list .. " point value(s) given.")
+			warn("has " .. pc .. " part(s) but " .. #pts_list .. " point value(s) given.")
+		elseif #own > 0 then
+			-- \part takes nothing from the list: a part with no [n] of its own
+			-- prints no points, and one with [n] prints that.
+			local missing, differ = false, false
+			for i, v in ipairs(own) do
+				if not v then missing = true
+				elseif v ~= pts_list[(match.part_count or 0) + i] then differ = true end
+			end
+			if missing then
+				warn("uses \\part with no [points] of its own; the points list " ..
+					"does not reach it. Write \\part[n] in the bank, or use \\ppart.")
+			elseif differ then
+				local o = {}
+				for i, v in ipairs(own) do o[i] = v end
+				warn("prints its parts' own points (" .. table.concat(o, ",") ..
+					"), not the list given (" .. table.concat(pts_list, ",") .. ").")
+			end
 		end
 	end
 

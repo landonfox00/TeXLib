@@ -563,6 +563,27 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
 
 ### Fixed
 
+- **`\byversion` left its conditional open after the text it picked.** It
+  typeset the chosen argument inside its `\ifcsname`, with `\else ... \fi`
+  still to come, so whatever read the next token got `\else`. A `\foreach`
+  in an argument took it as the loop body ("Extra \else", "Extra \fi"), and
+  an `&` in an `align*` row ended the cell inside the conditional
+  ("Incomplete \ifcsname"), which dropped the rest of the row. It now closes
+  the conditional first and expands to exactly the chosen argument, so a
+  version can switch a whole `\foreach` or a row of an alignment.
+  `test_engine_correctness.py` builds versions A to D of a document doing
+  both.
+
+- **A `\problem[...]` points list was checked against `\ppart` alone.** A
+  bank written with the exam class's own `\part[n]` logged "has 0 part(s) but
+  3 point value(s) given" for every multi-part problem, which buried any
+  warning that meant something. Both kinds of part are now counted. Since
+  `\part` never receives the list, the check also says so when the list
+  cannot be what prints: a `\part` with no `[n]` of its own prints no points,
+  and a `\part[n]` whose points differ from the list prints its own. `\ppart`
+  alone still takes the list's points and stretch, so no layout changes.
+  `test_part_points.lua` covers it.
+
 - **`texlib_cli.py` crashed on output its console encoding could not hold.**
   Redirected to a file or a pipe on Windows, stdout is cp1252 with a strict
   error handler, and a build echoes the engine's log. The University of
