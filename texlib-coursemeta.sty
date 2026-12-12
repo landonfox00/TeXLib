@@ -69,7 +69,7 @@
 \meta_create_var:nn { header-depth }   { HeaderDepth }
 % Teaching aids (texlib-pedagogy.sty, texlib-examaids.sty). Each is on unless
 % set to false (or no / off), for one document as a class option or for a whole
-% course in coursemeta.tex: slogans under theorems, the "At a glance", "Why
+% course in coursemeta.tex: the {slogan} boxes, the "At a glance", "Why
 % care?" and "In a rush?" boxes, the "(why?)" links, and \checkanswer prompts.
 \meta_create_var:nn { slogans }        { Slogans }
 \meta_create_var:nn { at-a-glance }    { AtAGlance }
@@ -77,6 +77,9 @@
 \meta_create_var:nn { in-a-rush }      { InARush }
 \meta_create_var:nn { why-links }      { WhyLinks }
 \meta_create_var:nn { check-answers }  { CheckAnswers }
+% exam-overview is the other way round, OFF until set to true: an autoexam
+% document then also builds its "what to expect" handout (texlib-autoexam.cls).
+\meta_create_var:nn { exam-overview }  { ExamOverview }
 \meta_create_var:nn { course-room }    { CourseRoom }
 \meta_create_var:nn { lecture-days }   { LectureDays }
 \meta_create_var:nn { lecture-times }  { LectureTimes }
@@ -268,6 +271,14 @@
 				{ #2 }
 		}
 		{ #2 }
+}
+% \IfMetaTrueTF{key}{true}{false} is the opposite default, for a switch that
+% is off until set: true only when the value is true, yes or on.
+\NewDocumentCommand{\IfMetaTrueTF}{ m +m +m }{
+	\tl_if_exist:cTF { g__meta_#1_tl }
+		{ \str_set:Ne \l__meta_onoff_str { \str_lowercase:f { \tl_use:c { g__meta_#1_tl } } }
+		  \str_case:VnF \l__meta_onoff_str { { true } { #2 } { yes } { #2 } { on } { #2 } } { #3 } }
+		{ #3 }
 }
 
 % \GetTermSection -- shared right-header content for the term-keyed classes
@@ -484,6 +495,11 @@
 \providecommand{\theTerm}{\GetTerm}
 
 \LoadCourseMeta
+
+% \overviewtopic{<topic>}{<words>} names a bank topic on an exam's overview
+% handout (texlib-autoexam.cls, which redefines it). A course sets those in its
+% preamble file, which every class reads, so every other class ignores them.
+\NewDocumentCommand{\overviewtopic}{ m +m }{}
 
 % Auto-load a course-wide preamble file when `preamble-file` is set in
 % coursemeta.tex. The path is resolved coursemeta-relative (\GetCourseMetaDir

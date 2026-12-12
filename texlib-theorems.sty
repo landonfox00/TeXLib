@@ -15,6 +15,7 @@
 % Styles exposed (all built on `texlibbase`):
 %   texlibtheorem      red     — Theorem / Lemma / Corollary / Conjecture
 %   texlibproposition  violet  — Proposition
+%   texlibslogan       olive   — Slogan
 %   texlibdefinition   blue    — Definition / Convention
 %   texlibprocedure    teal    — Procedure
 %   texlibexample      black   — Example / Exercise (no tint; rule only)
@@ -102,6 +103,7 @@
 }
 \texlib@thm@param{theorem}    {red}    {2}{60}
 \texlib@thm@param{proposition}{violet} {2}{60}
+\texlib@thm@param{slogan}     {olive}  {3}{60}
 \texlib@thm@param{definition} {blue}   {2}{60}
 \texlib@thm@param{procedure}  {teal}   {2}{60}
 \texlib@thm@param{example}    {black}  {0}{60}   % "quiet" family: never tinted
@@ -128,7 +130,7 @@
 % Rebuild every family.  Called at load (with the defaults above) and by
 % \texlibtheoremsetup after a settings change.
 \newcommand{\texlibtheoremrebuild}{%
-	\texlib@thm@build{theorem}\texlib@thm@build{proposition}%
+	\texlib@thm@build{theorem}\texlib@thm@build{proposition}\texlib@thm@build{slogan}%
 	\texlib@thm@build{definition}\texlib@thm@build{procedure}%
 	\texlib@thm@build{example}\texlib@thm@build{question}\texlib@thm@build{note}\texlib@thm@build{warning}%
 }
@@ -140,6 +142,7 @@
 	tint/.is choice, tint/true/.code={\texlib@thm@tinttrue}, tint/false/.code={\texlib@thm@tintfalse},
 	theorem-color/.code     ={\@namedef{texlib@thm@hue@theorem}{#1}},
 	proposition-color/.code ={\@namedef{texlib@thm@hue@proposition}{#1}},
+	slogan-color/.code      ={\@namedef{texlib@thm@hue@slogan}{#1}},
 	definition-color/.code  ={\@namedef{texlib@thm@hue@definition}{#1}},
 	procedure-color/.code   ={\@namedef{texlib@thm@hue@procedure}{#1}},
 	example-color/.code     ={\@namedef{texlib@thm@hue@example}{#1}},
@@ -151,7 +154,7 @@
 %   rule = true|false          left rule on/off (all families)
 %   tint = true|false          background tint on/off (all families)
 %   <family>-color = <hue>     recolour one family (drives its rule + tint);
-%                              <family> in theorem/proposition/definition/
+%                              <family> in theorem/proposition/slogan/definition/
 %                              procedure/example/question/note.
 \newcommand{\texlibtheoremsetup}[1]{%
 	\pgfqkeys{/texlib/thm}{#1}%

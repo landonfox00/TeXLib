@@ -19,7 +19,9 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
   not have.
 
 - **Reading aids for lecture notes (`texlib-pedagogy.sty`, loaded by
-  `didactic`).** `\slogan{...}` states a result in words under it. Three boxes
+  `didactic`).** `{slogan}` states a result in words, in its own box numbered
+  with the theorems like a proposition (`{slogan*}` unnumbered; also in
+  `pset`, which has no off switch for it). Three boxes
   open a section: `{ataglance}` (its results), `{whycare}` (what it is for) and
   `{inarush}` (what a reader in a hurry cannot skip), with `\keyitem{label}{text}`
   for a linked list of results and `\skipto{label}` for a one-line skip.
@@ -29,6 +31,23 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
   `texlib-coursemeta.sty` (`slogans`, `at-a-glance`, `why-care`, `in-a-rush`,
   `why-links`), on unless set to `false` as a class option or in
   `coursemeta.tex`; an aid that is off prints nothing.
+
+- **An exam can write its students' "what to expect" handout.** With
+  `exam-overview = true`, a default `autoexam` build also writes
+  `<base>_overview.pdf`: the exam's date, its problem and page count, the
+  sections it covers, one row per problem (section, description, points, where
+  to study) and the exam's instructions, with no problem statement. It is read
+  from the exam's body, so it cannot drift from the exam, and its rows follow
+  `\shuffle[pages]` (by page) or `\shuffle` (unnumbered).
+  `\problemoverview{id}{summary = ..., study = ...}` describes a problem for one
+  exam; a bank's `summary` and `study` keys do it for every exam, and its
+  `topic` is the fallback (`\overviewtopic{ibp}{Integration by parts}` names a
+  topic once for a course). It is the new `overview` build variant
+  (`\ShowOverview`), planned only when the key is on, and build mode `overview`
+  writes it alone. Bank header values may now hold a comma inside braces. A
+  problem's `section` may be a range (`2.1--2.2`) or a braced list
+  (`{R.12, 5.6}`); "Sections covered" counts each section it names once and
+  joins consecutive sections of a chapter with a dash ("2.1--2.3, 2.5").
 
 - **Exam and review aids (`texlib-examaids.sty`, loaded by `autoexam`, `quiz`,
   `bank` and `didactic`).** `\checkanswer[prompt]` asks for a check after a
@@ -562,6 +581,12 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
   student copy line for line.
 
 ### Fixed
+
+- **An exam's cover ignored `exam-title`.** The running header, and now the
+  exam overview, used `\GetExamTitle`, but `\maketitle` set "Exam <number>" by
+  hand, so `exam-number = {Final}` with `exam-title = {Final Exam}` still put
+  "Exam Final" on the cover. The cover now uses `\GetExamTitle`, which is
+  "Exam <number>" when no title is set.
 
 - **`texlib_cli.py` crashed on output its console encoding could not hold.**
   Redirected to a file or a pipe on Windows, stdout is cp1252 with a strict

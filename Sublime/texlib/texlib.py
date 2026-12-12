@@ -66,6 +66,9 @@ MODES = [
      "Needs {partsolution}. Injects \\def\\ShowKeyInline{}."),
     ("instructor", "Instructor (solutions + rubric)",
      "Injects \\def\\ShowSolutions{}\\def\\ShowRubric{}\\def\\InstructorMode{}."),
+    ("overview", "Exam overview (what to expect)",
+     "The students' handout for an exam: sections, descriptions, points. "
+     "Injects \\def\\ShowOverview{}."),
     # No "rubric" mode: a rubric annotates a worked solution, so rubric-without-
     # solutions is never wanted. Use "instructor", which carries both.
     ("draft", "Draft", "Injects \\def\\ShowDraft{}."),

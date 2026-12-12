@@ -198,12 +198,17 @@ VARIANT_MACROS = {
     # copy. Only meaningful for problems authored with {partsolution}; the
     # planner offers it only when the sidecar reports one.
     "solutions-inline": r"\def\ShowKeyInline{}",
+    # An exam's "what to expect" handout for students: the problems' sections,
+    # descriptions, points and where to study, never their statements
+    # (autoexam_overview in problem_engine.lua). Planned only when the document
+    # turns it on (exam-overview = true), since it is a handout, not a copy.
+    "overview": r"\def\ShowOverview{}",
 }
 
 # Variants the planner will consider, in emission order. `solutions-inline' is
 # deliberately absent: it is a layout preference, not an audience, so it is
 # opt-in per document rather than something a default build fans out into.
-PLANNED_VARIANTS = ("student", "solutions", "instructor")
+PLANNED_VARIANTS = ("student", "solutions", "instructor", "overview")
 
 # Modes that fan out into a whole variant set rather than building once.
 # `default' prunes against what the document actually contains; `full' does not
@@ -274,6 +279,7 @@ MODE_MACROS = {
     "solutions":  VARIANT_MACROS["solutions"],
     "instructor": VARIANT_MACROS["instructor"],
     "solutions-inline": VARIANT_MACROS["solutions-inline"],
+    "overview":   VARIANT_MACROS["overview"],
     # No "rubric" mode. A rubric annotates a worked solution, so rubric-without-
     # solutions is of no use to anyone; \ShowRubric implies \ifsolutions
     # (texlib-build.sty) and "instructor" above is how you ask for both.
@@ -1602,6 +1608,11 @@ class TexlibBuildCore:
             return [], [("all", "this document pins build-variants = none")]
         for name in PLANNED_VARIANTS:
             if name not in declared:
+                continue
+            # Opt-in, so it is gated in `full' too: a course that never asked
+            # for an overview should not get one from the no-pruning mode.
+            if name == "overview" and (meta or {}).get("has-overview") != "1":
+                skipped.append((name, "exam-overview is not set to true"))
                 continue
             if prune and name in ("solutions", "instructor") \
                     and (meta or {}).get("has-solutions") != "1":
