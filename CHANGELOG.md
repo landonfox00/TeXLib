@@ -607,7 +607,9 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
 
 - **A `\newpage` straight before a `\section*` in `{problems}` was dropped.**
   The heading cleared the pending break and started no page of its own. It now
-  carries the break, and the heading starts the new page.
+  carries the break, and the heading starts the new page. The tagged copy, which
+  reopens its question list after a heading, spaces the problem under it as
+  the untagged copy does.
 
 - **The multiple-choice key's two columns left a fifth of the line empty.**
   Their widths were computed when `texlib-solutions.sty` loaded, from the exam
