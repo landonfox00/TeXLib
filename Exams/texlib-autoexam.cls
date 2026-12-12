@@ -1124,13 +1124,16 @@
 %   It notes a rubric for the variant planner, so a default build produces the
 %   instructor copy even when no problem carries a \rubric. A \TeXLibGhostInk
 %   build skips it: that check compares the instructor copy with the student
-%   copy page for page, and this page exists in one of them only.
-\newcommand{\@ax@scorepage}[1]{\directlua{texlib.autoexam_scorepage(#1)}}
+%   copy page for page, and this page exists in one of them only. Each such page
+%   leaves a line in the log, which the builder takes off this copy's page count
+%   before it compares the count with the student copy's.
+\newcommand{\@ax@scorepage}[2][false]{%
+	\directlua{texlib.autoexam_scorepage(#2, #1)}}
 \NewDocumentCommand{\scorepage}{s O{20}}{%
 	\IfBooleanTF{#1}{%
 		\TeXLibNoteRubric
 		\ifdefined\TeXLibGhostInk\else
-			\ifsolutions\ifrubric\@ax@scorepage{#2}\fi\fi
+			\ifsolutions\ifrubric\@ax@scorepage[true]{#2}\fi\fi
 		\fi
 	}{\@ax@scorepage{#2}}%
 }

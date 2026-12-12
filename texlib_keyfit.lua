@@ -37,15 +37,20 @@
 -- (answer-sized blanks): a document whose keys are inline has its student
 -- copy measure every hidden answer and keep its blank at least that tall, so
 -- the key finds every solution fitting and its page is the student copy's.
+-- The room includes the grading notes only an instructor's copy draws; where
+-- a page cannot keep that much, every copy keeps the answers' room alone, so
+-- the `solutions' key still matches and only the instructor's copy does not.
 -- fit() then has work only where the two differ -- a page that cannot hold
--- its answers at all, an instructor's rubric, a key drawn inline from a
--- document whose keys are compact.
+-- its answers at all, or not with the grading notes, and a key drawn inline
+-- from a document whose keys are compact.
 --
 -- Only the first outcome is silent. In the second the key's page no longer
 -- matches the student copy's, and in the third the key has a page more, so
 -- both write a `Package texlib-solutions Warning' naming each solution that
 -- did not fit by the label the student copy prints ("15b"), how far it ran
--- over, and in the second, how far that moved what follows it. The build
+-- over, and in the second, how far that moved what follows it. Where the
+-- grading notes are all that ran over, the second says so instead: no other
+-- copy is affected, and no answer is too long. The build
 -- reads these back out of the log for its summary
 -- (texlib_buildspec.keyfit_notices), so their wording is parsed: change both.
 
@@ -204,10 +209,11 @@ end
 -- than it is.
 local HALF_PT = 32768
 
-local function overrun_lines(short, moved_of)
+local function overrun_lines(short, moved_of, what)
 	local out = {}
 	for _, s in ipairs(short) do
-		local line = string.format("%s: %dpt too tall", s.label, round(s.over / 65536))
+		local line = string.format("%s: %dpt %s", s.label, round(s.over / 65536),
+			what or "too tall")
 		if moved_of then
 			local d = moved_of(s)
 			if d == nil then
@@ -227,7 +233,15 @@ end
 
 local PREFIX = "(texlib-solutions)                "
 
+-- How far past its page a page may run and still be squeezed, not split. Every
+-- reach carries 6pt of clearance below the ink, so a page 6pt short still
+-- prints nothing over anything, and an added page is a high price for it.
+-- Where the last thing on the page is a solution, what runs past the bottom
+-- margin is the 12pt under its last line -- that clearance, which holds the
+-- end of the accent, and the fill's own 6pt pad -- and the line itself stays
+-- on the page.
 local SLACK = 6 * 65536
+local LAST_SLACK = 12 * 65536
 
 local function warn(first, lines)
 	texio.write_nl("term and log", "Package texlib-solutions Warning: " .. first)
@@ -283,31 +297,50 @@ local function reach_of(items, markers)
 end
 
 -- The room each owner has is everything between it and the next solid item.
--- If that run holds stretchable glue, the glue gets a floor: the size at which
--- the solution still fits. Every owner sets one, not only the short ones,
--- because the spaces that are generous now are the ones that will be asked to
--- give. A run with no stretchable glue can only be helped by a kern after the
--- owner.
+-- If that run holds stretchable glue, the first of it gets a floor: the size
+-- at which the solution still fits, which is the reach less the fixed space in
+-- the run and less the least the run's other blanks can be. Not less what those
+-- are set to now: the sharing-out may shrink them, and a floor that counted on
+-- their present size left a solution after its problem's last part running past
+-- the bottom margin (Math 182 Exam 3, problem 9). Every owner sets a floor, not
+-- only the short ones, because the spaces that are generous now are the ones
+-- that will be asked to give. A run with no stretchable glue can only be helped
+-- by a kern after the owner.
 local function room(items, reach)
 	local floor_of, extra, avail_of, short_count = {}, {}, {}, 0
 	for owner, r in pairs(reach) do
-		local avail, flex_i = 0, nil
+		local avail, fixed, others, flex_i = 0, 0, 0, nil
 		local k = owner + 1
 		while items[k] and not items[k].solid do
-			avail = avail + items[k].bottom - items[k].top
-			if items[k].flex and not flex_i then flex_i = k end
+			local size = items[k].bottom - items[k].top
+			avail = avail + size
+			if not items[k].flex then
+				fixed = fixed + size
+			elseif flex_i then
+				others = others + items[k].node.width
+			else
+				flex_i = k
+			end
 			k = k + 1
 		end
 		avail_of[owner] = avail
-		local lack = r - avail
 		if flex_i then
-			floor_of[flex_i] = math.max(floor_of[flex_i] or 0, items[flex_i].size + lack)
-		elseif lack > 0 then
-			extra[owner] = lack
+			floor_of[flex_i] = math.max(floor_of[flex_i] or 0, r - fixed - others)
+		elseif r > avail then
+			extra[owner] = r - avail
 		end
-		if lack > 0 then short_count = short_count + 1 end
+		if r > avail then short_count = short_count + 1 end
 	end
 	return floor_of, extra, avail_of, short_count
+end
+
+-- Whether nothing with size comes after the page's last solution.
+local function ends_in_solution(items, reach)
+	for i = #items, 1, -1 do
+		if reach[i] then return true end
+		if items[i].solid then return false end
+	end
+	return false
 end
 
 -- The page's stretchable glue, each with the floor it has to keep, and the
@@ -457,66 +490,56 @@ end
 -- the room fit() would make, made in the student copy as well, so the key
 -- needs none of its own and the two copies stay identical.
 --
--- A floor is the reach less the fixed space between the answer and the next
--- thing with size, and less the least the other blanks in that space can be:
--- so it holds whatever the sharing gives them. A page that cannot hold its
--- floors is left as TeX set it, and fit() deals with the key as before.
+-- There are two floors to an answer. `attr' counts the grading notes that only
+-- an instructor's copy draws under it, `workattr' does not. A page that can
+-- keep the first keeps it, and all three copies are one page. A page that
+-- cannot falls back to the second, so that the student copy and the key still
+-- agree and the instructor's copy alone makes room or goes on to a page more.
+-- The fallback is the whole page's, and it is decided alike in every copy
+-- because the markers are the same. A page that cannot hold the second either
+-- is left as TeX set it, and fit() deals with the key.
 --
 -- Returns a function that undoes the floors, for fit() to call if a key's
--- solution still does not fit.
-function M.floors(box, attr)
-	lift(box, attr)
+-- solution still does not fit, and the attribute they were read from.
+local function reserve(box, attr, what)
 	local items, markers = read_page(box, attr)
-	if #markers == 0 then return end
-	local reach = reach_of(items, markers)
-	local floor_of, extra, binds = {}, {}, false
-	for owner, r in pairs(reach) do
-		local avail, fixed, others, flex_i = 0, 0, 0, nil
-		local k = owner + 1
-		while items[k] and not items[k].solid do
-			local size = items[k].bottom - items[k].top
-			avail = avail + size
-			if not items[k].flex then
-				fixed = fixed + size
-			elseif flex_i then
-				others = others + items[k].node.width
-			else
-				flex_i = k
-			end
-			k = k + 1
-		end
-		if r > avail then binds = true end
-		if flex_i then
-			floor_of[flex_i] = math.max(floor_of[flex_i] or 0, r - fixed - others)
-		elseif r > avail then
-			extra[owner] = r - avail
-		end
-	end
-	if not binds then return end
+	if #markers == 0 then return nil, true end
+	local floor_of, extra, _, short_count = room(items, reach_of(items, markers))
+	if short_count == 0 then return nil, true end
 	local flex, budget, floors = flex_plan(items, floor_of, extra)
 	local trace = os.getenv("TEXLIB_KEYFIT_TRACE")
 	if floors > budget then
 		if trace then
 			texio.write_nl("log", string.format(
-				"keyfit: page %d, floors need %.1fpt more than the page has; left as set",
-				tex.count[0], (floors - budget) / 65536))
+				"keyfit: page %d, %s need %.1fpt more than the page has",
+				tex.count[0], what, (floors - budget) / 65536))
 		end
-		return
+		return nil, false
 	end
 	local _, undo = hand_out(box, items, flex, budget, extra)
 	if trace then
-		texio.write_nl("log", string.format("keyfit: page %d, blanks sized to their answers",
-			tex.count[0]))
+		texio.write_nl("log", string.format("keyfit: page %d, blanks sized to their %s",
+			tex.count[0], what))
 	end
-	return undo
+	return undo, true
 end
 
-function M.fit(boxnumber, attr, sepattr, whichattr, floorattr)
+function M.floors(box, attr, workattr)
+	lift(box, attr)
+	local undo, held = reserve(box, attr, "answers and notes")
+	if held or not workattr then return undo, attr end
+	undo = reserve(box, workattr, "answers")
+	return undo, workattr
+end
+
+function M.fit(boxnumber, attr, sepattr, whichattr, floorattr, workattr)
 	local box = tex.getbox(boxnumber)
 	if not box or box.id ~= VLIST or not box.head then return end
 
-	local undo
-	if floorattr and floorattr >= 0 then undo = M.floors(box, floorattr) end
+	local undo, heldattr
+	if floorattr and floorattr >= 0 then
+		undo, heldattr = M.floors(box, floorattr, workattr)
+	end
 
 	local items, markers = read_page(box, attr)
 	if #markers == 0 then return end
@@ -533,7 +556,10 @@ function M.fit(boxnumber, attr, sepattr, whichattr, floorattr)
 	-- their ink is below the owner, so none can have run over. Counting such an
 	-- owner in reach_of instead would also give it a floor and, after a
 	-- negative \vspace, a lack of room it does not have.
-	local short, version = {}, nil
+	--
+	-- `notes_only': every one of them would have fitted without the grading
+	-- notes an instructor's copy draws under it.
+	local short, version, notes_only = {}, nil, true
 	for _, m in ipairs(markers) do
 		local avail = avail_of[m.owner]
 		local over = avail and m.bottom + m.need - items[m.owner].bottom - avail or 0
@@ -542,6 +568,8 @@ function M.fit(boxnumber, attr, sepattr, whichattr, floorattr)
 			local named = which and M.labels[which]
 			local label = named and named.label ~= "" and named.label or "a solution"
 			if named and named.version ~= "" then version = version or named.version end
+			local work = workattr and node.get_attribute(m.node, workattr)
+			if not work or over > m.need - work then notes_only = false end
 			short[#short + 1] = { label = label, over = over, owner = m.owner,
 				owner_node = id_of(items[m.owner].node), at = m.bottom }
 		end
@@ -564,7 +592,7 @@ function M.fit(boxnumber, attr, sepattr, whichattr, floorattr)
 		undo()
 		items, markers = read_page(box, attr)
 		reach = reach_of(items, markers)
-		local _, floored = read_page(box, floorattr)
+		local _, floored = read_page(box, heldattr)
 		for owner, r in pairs(reach_of(items, floored)) do
 			if r > (reach[owner] or 0) then reach[owner] = r end
 		end
@@ -596,11 +624,7 @@ function M.fit(boxnumber, attr, sepattr, whichattr, floorattr)
 
 	-- Each message line is kept under the engine's 79-column wrap, which would
 	-- otherwise break it mid-word wherever the numbers put it.
-	--
-	-- SLACK: a page short by less than this is squeezed, not split. Every
-	-- reach carries 6pt of clearance below the ink, so a page 6pt short still
-	-- prints nothing over anything, and an added page is a high price for it.
-	if floors - budget > SLACK then
+	if floors - budget > (ends_in_solution(items, reach) and LAST_SLACK or SLACK) then
 		-- No room. Make each solution solid and hand the list back to be
 		-- split. The stretch is left in the glue: the caller repacks both
 		-- halves, and each then shares its own free space among its own
@@ -642,6 +666,12 @@ function M.fit(boxnumber, attr, sepattr, whichattr, floorattr)
 		local d = 0
 		for i = 1, k - 1 do d = d + (grew[i] or 0) end
 		return d
+	end
+	if notes_only then
+		local lines = overrun_lines(short, moved_of, "over")
+		lines[#lines + 1] = "Only the instructor's copy is affected."
+		warn(where .. ": room for grading notes.", lines)
+		return
 	end
 	local lines = overrun_lines(short, moved_of)
 	lines[#lines + 1] = "The key no longer matches the student copy."
@@ -741,13 +771,19 @@ end
 -- \@sol@footerroom). mark_tail() remembers where the current vertical list
 -- ends; cut_tail() measures what was added since, removes it, and puts the
 -- list's end and \prevdepth back as they were, so the list continues as if
--- nothing had been set. It prints the growth in sp.
+-- nothing had been set. It prints the growth in sp. tail_growth() only
+-- measures: the copy that draws the footer keeps it.
 local mark
 
 function M.mark_tail()
 	local top = tex.nest.top
 	mark = { tail = top.tail, prevdepth = top.prevdepth,
 		total = total_of(top.head) }
+end
+
+function M.tail_growth()
+	tex.sprint(tostring(total_of(tex.nest.top.head) - mark.total))
+	mark = nil
 end
 
 function M.cut_tail()

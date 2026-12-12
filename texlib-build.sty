@@ -229,6 +229,14 @@
 	\ifx\TeXLib@bv\@empty \let\TeXLib@bv\TeXLib@variants \fi
 	\immediate\openout\TeXLib@bm@stream=\jobname.buildmeta\relax
 	\immediate\write\TeXLib@bm@stream{variants=\TeXLib@bv}%
+	% For the builder's page count, not for the planner: which copy this
+	% compile typeset, and whether a key here is meant to have the student
+	% copy's pages. A tagged key never is (see \keylayout).
+	\immediate\write\TeXLib@bm@stream{key-layout=%
+		\ifTeXLib@keyinline \ifTeXLibAccessible compact\else inline\fi
+		\else compact\fi}%
+	\immediate\write\TeXLib@bm@stream{%
+		copy=\ifsolutions key\else \ifkey key\else student\fi\fi}%
 	\immediate\write\TeXLib@bm@stream{%
 		has-solutions=\ifTeXLib@feat@solutions 1\else 0\fi}%
 	\immediate\write\TeXLib@bm@stream{%

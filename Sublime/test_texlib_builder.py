@@ -4213,6 +4213,34 @@ def main():
               == "page 4 cannot hold its solutions (40.5pt short); the key "
                  "continues on an added page. Too tall: 7a (30pt)",
               _bs.keyfit_notice_text(added))
+    # An instructor's copy whose grading notes did not fit: every answer does,
+    # and no other copy is touched, so it is not a solution that is too tall.
+    n = _bs.keyfit_notices("\n".join([
+        "Package texlib-solutions Warning: Page 4 (version A): room for grading "
+        "notes.",
+        P + "9: 192pt over; nothing follows it",
+        P + "Only the instructor's copy is affected.", ""]))
+    check("keyfit: room made for grading notes is a notice of its own",
+          len(n) == 1 and n[0]["notes"] and not n[0]["added"]
+          and n[0]["solutions"] == [("9", 192, "nothing follows it")], n)
+    if n:
+        check("keyfit: its summary line blames the notes, not the solution",
+              _bs.keyfit_notice_text(n[0])
+              == "version A, page 4: room made for the grading notes of "
+                 "problem 9, 192pt more than its blank (nothing follows it)",
+              _bs.keyfit_notice_text(n[0]))
+    # LuaTeX wrapped lines of these notices at 80 columns, not 79, in Math
+    # 182's Exam 3, and the summary said nothing about a page the log named.
+    n = _bs.keyfit_notices("\n".join([
+        "Package texlib-solutions Warning: Page 4 (version A1234): room for "
+        "grading notes", ".",
+        P + "9: 192pt over; and a long effect clause, nothi", "ng follows it",
+        P + "Only the instructor's copy is affected.", "",
+        "x" * 79, "", "y"]))
+    check("keyfit: a notice wrapped at 80 columns is read whole",
+          len(n) == 1 and n[0]["notes"]
+          and n[0]["solutions"] == [
+              ("9", 192, "and a long effect clause, nothing follows it")], n)
     check("keyfit: a clean log has nothing to say",
           _bs.keyfit_notices("[1] [2]\nLaTeX Warning: x\n") == [])
     # The engine wraps a log line at 79 columns. A label long enough to push a
@@ -4256,7 +4284,7 @@ def main():
           b.keyfit_summary)
     check("keyfit: the block has a header and says how to fix it",
           b._displayed.startswith(
-              "TeXLib: inline key solutions taller than their answer space:\n"
+              "TeXLib: inline keys that do not match the student copy:\n"
               "    doc_solutions.pdf, doc_instructor.pdf  ")
           and "\\workbox" in b._displayed
           and "\\problem[pts][stretch]" in b._displayed, b._displayed)
@@ -4267,6 +4295,112 @@ def main():
           clean._displayed == "" and clean.keyfit_summary == [],
           clean._displayed)
 
+    # ---- The key's page count against the student copy's. A multiple-choice
+    # row that outgrows its page pushes a problem onto the next one, and no
+    # solution is taller than its blank then, so the notices above say nothing:
+    # Math 182's Exam 1, version B, had a 13-page key for a 12-page paper.
+    def _written(pages, extra=""):
+        return (extra + "\nOutput written on doc.pdf (%d page%s, 1234 bytes).\n"
+                % (pages, "" if pages == 1 else "s"))
+
+    check("pages: the log's page count", _bs.log_page_count(_written(37)) == 37
+          and _bs.log_page_count(_written(1)) == 1
+          and _bs.log_page_count("[1] no output") is None)
+    far = "Output written on " + "d/" * 40 + "doc.pdf (12 pages, 99 bytes)."
+    check("pages: read across the engine's 79-column wrap",
+          _bs.log_page_count("x\n" + far[:79] + "\n" + far[79:] + "\n") == 12)
+
+    def _keyfit_pages(base, lanes, layout="inline"):
+        """base: (pages, vmap text or None); lanes: variant -> (pages, vmap,
+        extra log text). Runs the same three calls a fan-out build makes."""
+        d = tempfile.mkdtemp(prefix="texlib_kp_")
+        aux = os.path.join(d, "aux")
+        b = TexlibBuilder(); b.tex_dir = d; b.base_name = "doc"
+        b._variant_pdfs = []; b._keyfit = []; b._displayed = ""
+        b._aux_target = aux
+        # Slicing needs pypdf and a real PDF; the count must not.
+        b._run_pdfpost = lambda *a, **k: ([], [])
+
+        def lane(out, pages, vmap, extra, kind):
+            os.makedirs(out)
+            with open(os.path.join(out, "doc.pdf"), "wb") as fh:
+                fh.write(b"%PDF-1.7\n%%EOF\n")
+            for ext, text in (
+                    (".log", _written(pages, extra)), (".vmap", vmap),
+                    (".buildmeta", "variants=solutions,instructor\n"
+                     + (f"key-layout={layout}\ncopy={kind}\n" if layout else ""))):
+                if text is not None:
+                    with open(os.path.join(out, "doc" + ext), "w",
+                              encoding="utf-8") as fh:
+                        fh.write(text)
+
+        lane(aux, base[0], base[1], "", "student")
+        for variant, (pages, vmap, extra) in lanes.items():
+            out = os.path.join(aux, "variants", variant)
+            lane(out, pages, vmap, extra,
+                 "student" if variant == "handout" else "key")
+            b._copy_back_variant(d, variant, False, out)
+        b._note_copy_pages("doc.pdf", aux)
+        b._display_keyfit_summary()
+        return b
+
+    STU = "A|stu|1\nB|stu|14\nC|stu|26\n"
+    SOL = "A|sol|1\nB|sol|14\nC|sol|27\n"
+    b = _keyfit_pages((37, STU), {"solutions": (38, SOL, ""),
+                                  "instructor": (38, SOL, "")})
+    check("pages: a version whose key has a page more is named, with both counts",
+          b.keyfit_summary == [
+              "doc_solutions.pdf, doc_instructor.pdf  version B has 13 pages; "
+              "the student copy has 12"], b.keyfit_summary)
+    check("pages: ... in the block the hosts repeat",
+          b._displayed.endswith(b.keyfit_summary[0] + "\n  "
+                                + _tb.KEYFIT_ADVICE + "\n")
+          if b.keyfit_summary else False, b._displayed)
+    b = _keyfit_pages((37, STU), {"solutions": (37, STU.replace("stu", "sol"), "")})
+    check("pages: equal counts say nothing",
+          b.keyfit_summary == [] and b._displayed == "", b._displayed)
+    b = _keyfit_pages((2, None), {"solutions": (3, None, "")})
+    check("pages: a document of one version, which writes no .vmap",
+          b.keyfit_summary == [
+              "doc_solutions.pdf  has 3 pages; the student copy has 2"],
+          b.keyfit_summary)
+    b = _keyfit_pages((12, None), {"solutions": (13, None, "\n".join([
+        "Package texlib-solutions Warning: Page 4 cannot hold its solutions:",
+        P + "they need 40.5pt more room than it has;",
+        P + "the key continues on an added page.",
+        P + "7a: 30pt too tall", ""]))})
+    check("pages: a page the fit pass added is not reported twice",
+          len(b.keyfit_summary) == 1
+          and "continues on an added page" in b.keyfit_summary[0],
+          b.keyfit_summary)
+    b = _keyfit_pages((37, STU), {"instructor": (
+        40, "A|sol|1\nB|sol|15\nC|sol|28\n",
+        "".join(f"TeXLib: instructor-only page (version {v})\n" for v in "ABC"))})
+    check(r"pages: a \scorepage* page is the instructor's own",
+          b.keyfit_summary == [], b.keyfit_summary)
+    b = _keyfit_pages((12, None), {"instructor": (
+        14, None, "TeXLib: instructor-only page\n")})
+    check("pages: ... and is counted apart when another page is over",
+          b.keyfit_summary == [
+              "doc_instructor.pdf  has 14 pages (1 of them a score page); "
+              "the student copy has 12"], b.keyfit_summary)
+    b = _keyfit_pages((12, None), {"solutions": (9, None, "")}, layout="compact")
+    check("pages: a compact key has a layout of its own",
+          b.keyfit_summary == [], b.keyfit_summary)
+    b = _keyfit_pages((12, None), {"solutions": (13, None, "")}, layout="")
+    check("pages: a sidecar that does not say is not compared",
+          b.keyfit_summary == [], b.keyfit_summary)
+    b = _keyfit_pages((12, None), {"handout": (2, None, ""),
+                                   "solutions": (12, None, "")})
+    check("pages: the student copy is the base PDF, not a variant without a key",
+          b.keyfit_summary == [], b.keyfit_summary)
+    # \solutions in the source: one compile holds both copies of each version.
+    b = _keyfit_pages((25, "A|stu|1\nA|sol|13\n"), {})
+    check("pages: a dual build is compared with itself",
+          b.keyfit_summary == [
+              "doc.pdf  version A has 13 pages; the student copy has 12"],
+          b.keyfit_summary)
+
     # A build of one key (no fan-out) reads the base compile's own log, at the
     # end of _postprocess, after the rest of the summary.
     _cmds, disp, _tmp = drive_builder(
@@ -4275,7 +4409,7 @@ def main():
         steps=[{"write": {"doc.log": KEYFIT_LOG, "doc.pdf": "%PDF"}}])
     tail = disp[disp.find("TeXLib: build finished"):]
     check("keyfit: a single key build ends its summary with the block",
-          "TeXLib: inline key solutions taller than their answer space:\n"
+          "TeXLib: inline keys that do not match the student copy:\n"
           "    doc.pdf  version B, page 2: problem 15b" in tail
           and _LAST_BUILDER[0].keyfit_summary, disp[-600:])
 

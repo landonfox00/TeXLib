@@ -1667,7 +1667,7 @@ end
 -- \section inside {problems} can act as a hard shuffle boundary: items before
 -- and after it permute independently, with the heading emitted between the runs.
 --   event = { t = "item", pts, stretch, query, fix, brk }   -- brk: \newpage before
---         | { t = "sec",  n }                                -- heading in \pbank@sec@<n>
+--         | { t = "sec",  n, brk }                           -- heading in \pbank@sec@<n>
 pbank_collected = nil       -- nil = not collecting; else { events = {...} }
 pbank_pending_break = false
 
@@ -1692,11 +1692,16 @@ function pbank_collect_break()
 end
 
 -- A \section inside {problems}: a hard boundary. Its heading is captured
--- TeX-side as \pbank@sec@<n>; here we just record the boundary in order.
+-- TeX-side as \pbank@sec@<n>; here we just record the boundary in order, and
+-- whether a \newpage stood before it, which is the heading's to take: the run
+-- after it starts afresh.  With nothing collected yet there is no page to end,
+-- as for an item (the section's first item never takes a break either).
 function pbank_collect_section(n)
 	if not pbank_collected then return end
-	pbank_collected.events[#pbank_collected.events + 1] = { t = "sec", n = n }
-	pbank_pending_break = false           -- a heading starts a fresh run
+	local events = pbank_collected.events
+	events[#events + 1] = { t = "sec", n = n,
+		brk = pbank_pending_break and #events > 0 }
+	pbank_pending_break = false
 end
 
 -- Emit the collected section: permute each run of items between \section
@@ -1787,6 +1792,7 @@ function pbank_emit_section(partno)   -- `partno` arg unused; see pbank_emit_par
 			run[#run + 1] = ev
 		else   -- section boundary: flush the run so far, then emit its heading
 			flush()
+			if ev.brk then tex.sprint("\\PbankPageBreak") end
 			tex.sprint("\\csname pbank@sec@" .. ev.n .. "\\endcsname")
 		end
 	end
@@ -2335,7 +2341,7 @@ local function render_score_row(qno, pts_str, pageno)
 	return total
 end
 
--- autoexam_scorepage(max_rows)
+-- autoexam_scorepage(max_rows, instructor_only)
 --   Generates a complete score-summary page.  Called by \scorepage[N] in the doc.
 --   Reads from jobname_VER.sco (written by autoexam_run_versions above).
 --   max_rows: maximum table rows per page before starting a continuation page.
@@ -2343,7 +2349,10 @@ end
 --   When the table exceeds max_rows, the current page is closed (no Total row)
 --   and a fresh "Score Summary (cont.)" page is opened.  The Total row only
 --   appears on the final continuation page.
-function autoexam_scorepage(max_rows)
+--   instructor_only (\scorepage*): each page is named in the log, because no
+--   other copy has it. The wording is read by log_own_pages in
+--   Sublime/texlib/texlib_buildspec.py.
+function autoexam_scorepage(max_rows, instructor_only)
 	max_rows = max_rows or 20
 	local ver    = token.get_macro('theExamVersion') or ''
 	local suffix = (ver ~= '') and ('_' .. ver) or ''
@@ -2384,6 +2393,11 @@ function autoexam_scorepage(max_rows)
 	-- Emits \clearpage, page style, header suppression, title, and opens \begin{center}.
 	-- No vertical fill: score pages are top-aligned.
 	local function start_score_page(title_str)
+		if instructor_only then
+			texio.write_nl('log', 'TeXLib: instructor-only page'
+					.. (ver ~= '' and (' (version ' .. ver .. ')') or ''))
+			texio.write('log', '\n')
+		end
 		tex.print('\\clearpage')
 		tex.print('\\thispagestyle{headandfoot}')
 		tex.print('\\makeatletter')

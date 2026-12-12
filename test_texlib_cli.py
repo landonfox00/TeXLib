@@ -312,7 +312,7 @@ def _tail(rows, quiet):
 _row = "exam_solutions.pdf  page 2: problem 15b is 23pt too tall"
 for quiet in (False, True):
     out = _tail([_row], quiet)
-    ok &= check("inline key solutions taller than their answer space in "
+    ok &= check("inline keys that do not match the student copy, in "
                 "exam.tex:\n  " + _row + "\n  " + core.KEYFIT_ADVICE in out,
                 "report: the keyfit rows and the fix reach stderr%s"
                 % (" under --quiet" if quiet else ""))

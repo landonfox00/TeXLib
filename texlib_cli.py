@@ -893,8 +893,8 @@ class CliHost:
         keyfit = getattr(self.host, "keyfit_summary", None) or []
         if keyfit:
             sys.stderr.write(
-                "\ntexlib: inline key solutions taller than their answer "
-                "space in %s:\n" % os.path.basename(self.root))
+                "\ntexlib: %s, in %s:\n"
+                % (self.core_mod.KEYFIT_HEADER, os.path.basename(self.root)))
             for row in keyfit:
                 sys.stderr.write("  %s\n" % row)
             sys.stderr.write("  %s\n" % self.core_mod.KEYFIT_ADVICE)

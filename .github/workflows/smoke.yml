@@ -79,6 +79,9 @@ jobs:
             # Asserted on word positions from `pdftotext -bbox`, also from
             # poppler-utils.
             python3 test_solution_inline_fit.py
+            # One layout across the student copy, the `solutions` key and the
+            # instructor's copy, and the page counts the builder compares.
+            python3 test_key_fit_copies.py
             # A tagged key: no TeX errors when a solution ends in a display, and
             # the compact layout even under \keylayout{inline}. Reads the log,
             # because nonstopmode recovers from these errors and exits 0.

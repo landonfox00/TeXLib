@@ -575,6 +575,49 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
   CLI in a child process with `PYTHONIOENCODING=cp1252`, because the suite
   reconfigures its own stdout and could not see this from inside.
 
+- **A key that is a page longer than its student copy is reported.** A
+  multiple-choice key sets the choices in a narrower column, a choice that
+  wraps makes its row taller, and the last problem of a page moves to the next.
+  No solution is too tall for its blank then, so the build said nothing: Math
+  182's Exam 1, version B, had a key of 13 pages for a paper of 12. The build
+  now counts every copy's pages, from each compile's log and `.vmap`, and the
+  key block of the summary names each inline key whose count is not the student
+  copy's, with both counts. Compact and tagged keys are not compared, a page
+  the fit pass already reported as added is not reported again, and the pages
+  `\scorepage*` adds are allowed for. The block's heading is now "inline keys
+  that do not match the student copy".
+
+- **Grading notes that did not fit cost the `solutions` key its layout.** The
+  room a student copy reserves was all or nothing and included the
+  instructor's grading footer. On a page that could hold the answers but not
+  the notes, nothing was reserved, so the `solutions` key ran over as well. Each
+  blank now has two sizes, with and without the footer, and a page that cannot
+  hold the first uses the second. The student copy and the `solutions` key match
+  there, and the instructor's copy makes room for its notes alone. Its warning
+  says so ("room for grading notes").
+
+- **A tall solution with nothing after it printed through the footer.** The
+  room above it was computed with the page's other blanks at the size TeX had
+  stretched them to, and then those blanks were shrunk, so the page came out
+  short of the room it had counted. In Math 182's Exam 3 the instructor's notes
+  on the last problem ran 97pt past the bottom margin. The room is now computed
+  from the blanks' natural sizes. A solution that still does not fit continues
+  on an added page, like any other. One that is over by no more than its
+  closing padding (12pt) stays where it is.
+
+- **A `\newpage` straight before a `\section*` in `{problems}` was dropped.**
+  The heading cleared the pending break and started no page of its own. It now
+  carries the break, and the heading starts the new page. The tagged copy, which
+  reopens its question list after a heading, spaces the problem under it as
+  the untagged copy does.
+
+- **The multiple-choice key's two columns left a fifth of the line empty.**
+  Their widths were computed when `texlib-solutions.sty` loaded, from the exam
+  class's default 360pt line, before the page geometry was set. They are now
+  42% and 54% of the line each problem is set on (about 449pt). A document that
+  sets `\@mc@choicew` or `\@mc@solw` itself keeps its own widths. Every
+  side-by-side multiple-choice key changes, and its solutions wrap less.
+
 - **A tall one-line part answer covered the question above it.** In an inline
   key, a `{partsolution}` set on its header's line (`texlib_keyfit.runin`) kept
   its natural height, so a boxed answer or a fraction rose past the one line of

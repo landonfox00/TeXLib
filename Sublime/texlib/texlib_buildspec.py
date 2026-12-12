@@ -353,20 +353,25 @@ def verapdf_report_cmd(exe, pdf_path, fmt="html", itemize=False):
 # texlib_keyfit.lua warns when a solution in an inline key is taller than the
 # answer space it is drawn into: either the page made room, and the key no
 # longer matches the student copy, or the page could not, and the key has a page
-# more. Either way the warning is one of many in a long log, and its detail is
-# on the continuation lines, which a host's warning list does not keep. So the
-# build reads the warnings back out of each lane's final log and gives them a
-# block of their own in the summary. The patterns are the Lua's wording.
+# more. The instructor's copy has a third case: its answers fit, and the grading
+# notes under them do not. In each the warning is one of many in a long log, and
+# its detail is on the continuation lines, which a host's warning list does not
+# keep. So the build reads the warnings back out of each lane's final log and
+# gives them a block of their own in the summary. The patterns are the Lua's
+# wording.
 
 KEYFIT_HEAD_RE = re.compile(
     r"^Package texlib-solutions Warning: Page (\d+)(?: \(version (.+?)\))?"
     r"(?:: (?:a solution is|\d+ solutions are) too tall\.|"
+    r": (room for grading notes)\.|"
     r" (cannot hold its solutions):)$")
 KEYFIT_CONT = "(texlib-solutions)"
-KEYFIT_SOLUTION_RE = re.compile(r"^(.+?): (\d+)pt too tall(?:; (.+))?$")
+KEYFIT_SOLUTION_RE = re.compile(
+    r"^(.+?): (\d+)pt (?:too tall|over)(?:; (.+))?$")
 KEYFIT_NEED_RE = re.compile(r"^they need ([\d.]+)pt more room")
-# The engine's max_print_line: a longer line goes on in the next one.
-LOG_WIDTH = 79
+# The engine's max_print_line is 79: a longer line goes on in the next one. The
+# lines the Lua writes have come out at 80 as well (Math 182's Exam 3).
+LOG_WIDTHS = (79, 80)
 
 
 def _unwrapped_log_lines(log_text):
@@ -374,7 +379,8 @@ def _unwrapped_log_lines(log_text):
     out, i = [], 0
     while i < len(lines):
         line = lines[i]
-        while (len(line) == LOG_WIDTH and i + 1 < len(lines)
+        while (len(lines[i]) in LOG_WIDTHS and i + 1 < len(lines)
+               and lines[i + 1]
                and not lines[i + 1].startswith((KEYFIT_CONT, "Package "))):
             i += 1
             line += lines[i]
@@ -388,7 +394,9 @@ def keyfit_notices(log_text):
 
     Keys: `page` (as the footer prints it), `version` (None in a document of
     one), `added` (True when the page could not hold its solutions and the key
-    continues on an added page), `short` (how many points that page lacked,
+    continues on an added page), `notes` (True when the answers fit and an
+    instructor's copy made room for the grading notes under them), `short`
+    (how many points a page with `added` lacked,
     as the log prints it, else None) and `solutions`: one (label, over,
     effect) per solution that ran over, with the label the student copy
     prints ("15b", or "a solution"), whole points, and what that did to the
@@ -403,7 +411,8 @@ def keyfit_notices(log_text):
         if not head:
             continue
         notice = {"page": int(head.group(1)), "version": head.group(2),
-                  "added": bool(head.group(3)), "short": None,
+                  "notes": bool(head.group(3)),
+                  "added": bool(head.group(4)), "short": None,
                   "solutions": []}
         while i < len(lines) and lines[i].startswith(KEYFIT_CONT):
             body = lines[i][len(KEYFIT_CONT):].strip()
@@ -431,12 +440,82 @@ def keyfit_notice_text(notice):
                          for label, over, _e in notice["solutions"])
         return (f"{where} cannot hold its solutions{short}; the key continues"
                 f" on an added page. Too tall: {tall}")
+    if notice["notes"]:
+        made = "; ".join(
+            (f"problem {label}" if label[:1].isdigit() else label)
+            + f", {over}pt more than its blank"
+            + (f" ({effect})" if effect else "")
+            for label, over, effect in notice["solutions"])
+        return f"{where}: room made for the grading notes of {made}"
     parts = []
     for label, over, effect in notice["solutions"]:
         name = f"problem {label}" if label[:1].isdigit() else label
         parts.append(f"{name} is {over}pt too tall"
                      + (f" ({effect})" if effect else ""))
     return f"{where}: " + "; ".join(parts)
+
+
+# The notices above are about solutions drawn into a blank. Something else can
+# push a problem onto the next page: a row of a multiple-choice key is the
+# taller of the question and its solution, and a page of taller rows holds
+# fewer of them. No solution is too tall for its blank then, and nothing was
+# said: Math 182's Exam 1, version B, had a key of 13 pages for a paper of 12.
+# So the build also counts each copy's pages. The count comes from the log and
+# the .vmap, not from the PDF, which takes pypdf to read.
+
+LOG_PAGES_RE = re.compile(r"\((\d+) pages?, *\d+ bytes\)")
+LOG_OWN_PAGE_RE = re.compile(
+    r"^TeXLib: instructor-only page(?: \(version (.+?)\))?$")
+
+
+def log_page_count(log_text):
+    """How many pages the run wrote, from its "Output written on <file> (N
+    pages, M bytes)." line, or None. A long path wraps the line anywhere."""
+    at = (log_text or "").rfind("\nOutput written on")
+    if at < 0:
+        return None
+    m = LOG_PAGES_RE.search(re.sub(r"[\r\n]", "", log_text[at:]))
+    return int(m.group(1)) if m else None
+
+
+def log_own_pages(log_text):
+    """{version: pages} of the pages only an instructor's copy has, the ones
+    \\scorepage* prints. The version is "" in a document of one."""
+    own = {}
+    for line in (log_text or "").splitlines():
+        m = LOG_OWN_PAGE_RE.match(line)
+        if m:
+            own[m.group(1) or ""] = own.get(m.group(1) or "", 0) + 1
+    return own
+
+
+def copy_page_counts(vmap_text, total, shows_key):
+    """[(version, is_key, pages)] for each copy in a PDF of `total` pages.
+
+    `vmap_text` is the build's .vmap, "version|stu-or-sol|start_page" in
+    typeset order: a copy ends where the next one starts. Without one the PDF
+    is a single copy, and `shows_key` says which kind.
+    """
+    starts = []
+    for line in (vmap_text or "").splitlines():
+        bits = line.strip().split("|")
+        if len(bits) == 3 and bits[2].isdigit():
+            starts.append((bits[0], bits[1] == "sol", int(bits[2])))
+    if not starts:
+        return [("", shows_key, total)]
+    ends = [s[2] for s in starts[1:]] + [total + 1]
+    return [(ver, is_key, end - start)
+            for (ver, is_key, start), end in zip(starts, ends)]
+
+
+def copy_pages_text(version, pages, student_pages, own=0):
+    """One copy's page count against the student copy's, for the summary.
+    `own` of its pages are score pages, which no other copy has."""
+    where = f"version {version} has" if version else "has"
+    score = (f" ({own} of them {'a score page' if own == 1 else 'score pages'})"
+             if own else "")
+    return (f"{where} {pages} page{'' if pages == 1 else 's'}{score}; the"
+            f" student copy has {student_pages}")
 
 
 # --- poppler lookup ---------------------------------------------------------
