@@ -161,12 +161,16 @@ def _format_cache_enabled():
 GRADEBOOK_CLASSES = {"report-card"}
 GRADEBOOK_SHEETS = ("Report View", "Report Cards")
 
-# Closes the keyfit block of the build summary (_display_keyfit_summary); the
-# hosts repeat it where they repeat the block.
+# Open and close the keyfit block of the build summary
+# (_display_keyfit_summary); the hosts repeat both where they repeat the block.
+KEYFIT_HEADER = "inline keys that do not match the student copy"
 KEYFIT_ADVICE = (
     "Where a page made room, the key no longer matches the student copy. "
     "Fix: more stretch on the problem (\\problem[pts][stretch]), a bigger "
-    "\\workbox, or a shorter solution.")
+    "\\workbox, or a shorter solution. Where only the page counts differ, a "
+    "problem moved to the next page, usually because a multiple-choice "
+    "solution is taller than its question: put a \\newpage before the first "
+    "problem that moved, or shorten the solution.")
 
 # --- Variants ----------------------------------------------------------------
 # A VARIANT is one rendering of the document: the same source, a different
@@ -632,6 +636,7 @@ class TexlibBuildCore:
         # Inline-key pages whose solutions did not fit (_note_keyfit), and the
         # summary rows made of them, which a host may repeat where it is seen.
         self._keyfit = []
+        self._copy_pages = []
         self.keyfit_summary = []
         # Failures the core finds for itself; see the class docstring.
         self.build_errors = []
@@ -2172,6 +2177,8 @@ class TexlibBuildCore:
         # came out per version. Slice them here, from the copy that just landed
         # beside the source.
         if not tagged:
+            # Before the slicing, which consumes the .vmap.
+            self._note_copy_pages(os.path.basename(dest), out_dir)
             self._slice_variant_versions(variant, out_dir, tex_dir, dest)
             # A tagged twin's key is the same key, and would only repeat it.
             self._note_keyfit(
@@ -3236,6 +3243,8 @@ class TexlibBuildCore:
 
         self._split_pdf_if_signaled(base_path)
 
+        # Before the slicing, which consumes the .vmap.
+        self._note_copy_pages(self.base_name + ".pdf", build_dir or tex_dir)
         self._slice_versions_from_vmap(tex_dir, base_path)
 
         # Clone a published class's PDF (syllabus/schedule) to shareable names +
@@ -4150,9 +4159,70 @@ class TexlibBuildCore:
             self._keyfit = []
         self._keyfit.extend((pdf_name, n) for n in notices)
 
+    def _note_copy_pages(self, pdf_name, out_dir):
+        """Record how many pages each copy in `pdf_name` has, from the sidecars
+        and the final log its compile left in `out_dir`.
+
+        Records (pdf, version, is_key, pages, own), where `own` counts the
+        pages only an instructor's copy has (\\scorepage*). A key whose layout
+        is not inline is left out, since it never had the student copy's pages,
+        and so is a compile whose sidecar does not say.
+        """
+        def read(ext):
+            try:
+                with open(os.path.join(out_dir, self.base_name + ext),
+                          encoding="utf-8", errors="replace") as fh:
+                    return fh.read()
+            except OSError:
+                return ""
+
+        meta = dict(line.strip().split("=", 1)
+                    for line in read(".buildmeta").splitlines() if "=" in line)
+        if meta.get("key-layout") != "inline" or "copy" not in meta:
+            return
+        log = read(".log")
+        total = _spec.log_page_count(log)
+        if not total:
+            return
+        own = _spec.log_own_pages(log)
+        if not hasattr(self, "_copy_pages"):
+            self._copy_pages = []
+        self._copy_pages.extend(
+            (pdf_name, ver, is_key, pages, own.get(ver, 0))
+            for ver, is_key, pages in _spec.copy_page_counts(
+                read(".vmap"), total, meta["copy"] == "key"))
+
+    def _copy_page_rows(self):
+        """(pdf, text) for each key copy whose page count is not the student
+        copy's. The pages \\scorepage* printed, and the ones a notice already
+        says were added, may account for the difference; a document can set
+        something after the score page and not lose a page to it, so they widen
+        what is accepted and are not simply subtracted."""
+        base = self.base_name + ".pdf"
+        # The base PDF first. Its records come last, and a variant that shows no
+        # answers may be another document altogether, a handout say.
+        copies = sorted(getattr(self, "_copy_pages", []),
+                        key=lambda copy: copy[0] != base)
+        student = {}
+        for _pdf, ver, is_key, pages, _own in copies:
+            if not is_key:
+                student.setdefault(ver, pages)
+        rows = []
+        for pdf, ver, is_key, pages, own in copies:
+            if not is_key or ver not in student:
+                continue
+            added = sum(1 for name, n in getattr(self, "_keyfit", [])
+                        if name == pdf and n["added"]
+                        and (n["version"] or "") == ver)
+            if not student[ver] <= pages <= student[ver] + own + added:
+                rows.append((pdf, _spec.copy_pages_text(
+                    ver, pages, student[ver], own)))
+        return rows
+
     def _display_keyfit_summary(self):
         """One line per key page whose solutions did not all fit their answer
-        space, naming each solution, and what to do about it.
+        space, naming each solution, then one per key copy whose page count is
+        not the student copy's, and what to do about it.
 
         A page that made room no longer matches the student copy, and one that
         could not make it has pushed the key onto a page more. Both are what
@@ -4166,12 +4236,16 @@ class TexlibBuildCore:
             pdfs = rows.setdefault(_spec.keyfit_notice_text(notice), [])
             if pdf not in pdfs:
                 pdfs.append(pdf)
+        for pdf, text in self._copy_page_rows():
+            pdfs = rows.setdefault(text, [])
+            if pdf not in pdfs:
+                pdfs.append(pdf)
         self.keyfit_summary = [
             f"{', '.join(pdfs)}  {text}" for text, pdfs in rows.items()]
         if not self.keyfit_summary:
             return
         self.display(
-            "TeXLib: inline key solutions taller than their answer space:\n"
+            f"TeXLib: {KEYFIT_HEADER}:\n"
             + "".join(f"    {row}\n" for row in self.keyfit_summary)
             + "  " + KEYFIT_ADVICE + "\n")
 

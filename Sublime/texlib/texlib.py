@@ -133,7 +133,7 @@ def _build_report(base, errors, warnings, log_path, keyfit=()):
     are unprefixed `path:line: msg` so result_file_regex makes them jump.
 
     `keyfit` is the core's keyfit_summary: inline-key pages whose solutions did
-    not fit. They get their own block above the warnings. As warnings they were
+    not fit, and keys of another length than the student copy. They get their own block above the warnings. As warnings they were
     one first line among dozens, cut at MAX_WARNINGS, with the solutions named
     only on the continuation lines WARNING_RE does not keep."""
     out = ["", "==== TeXLib: %s -- %d error(s), %d warning(s) ===="
@@ -142,7 +142,7 @@ def _build_report(base, errors, warnings, log_path, keyfit=()):
     if keyfit:
         if errors:
             out.append("")
-        out.append("TeXLib: inline key solutions taller than their answer space:")
+        out.append("TeXLib: %s:" % texlib_build.KEYFIT_HEADER)
         out.extend("    " + row for row in keyfit)
         out.append("  " + texlib_build.KEYFIT_ADVICE)
     shown = warnings[:MAX_WARNINGS]
@@ -879,8 +879,8 @@ class TexlibBuildCommand(sublime_plugin.WindowCommand):
                     # longer match the student copy's.
                     view.set_status(
                         "texlib_build",
-                        "TeXLib: built %s — key solutions too tall on %d "
-                        "page(s)" % (base, len(keyfit)))
+                        "TeXLib: built %s — the key does not match the student "
+                        "copy (%d place(s))" % (base, len(keyfit)))
                     if show_mode != "never":
                         _echo(panel, _build_report(
                             base, [], warning_lines, log_path, keyfit))
