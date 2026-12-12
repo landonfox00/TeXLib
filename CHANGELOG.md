@@ -582,6 +582,38 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
 
 ### Fixed
 
+- **`\byversion` left its conditional open after the text it picked.** It
+  typeset the chosen argument inside its `\ifcsname`, with `\else ... \fi`
+  still to come, so whatever read the next token got `\else`. A `\foreach`
+  in an argument took it as the loop body ("Extra \else", "Extra \fi"), and
+  an `&` in an `align*` row ended the cell inside the conditional
+  ("Incomplete \ifcsname"), which dropped the rest of the row. It now closes
+  the conditional first and expands to exactly the chosen argument, so a
+  version can switch a whole `\foreach` or a row of an alignment.
+  `test_engine_correctness.py` builds versions A to D of a document doing
+  both.
+
+- **The student copies of an exam that declared `\solutions` and `\rubrics`
+  carried rubric material.** `\solutions` makes one build typeset a blank copy
+  and a key of every version, and the version loop hid the answers in the blank
+  copies, but `\ifrubric` stayed on in them. A bare `{commonerrors}` block and
+  `\award` marks both read `\ifrubric` alone, so they printed on the students'
+  paper, and every blank cover said "Rubrics" in red under the date. Each copy
+  the loop sets now gets `\ifrubric` to match: off in a blank copy, the
+  source's request in a key. A document that asks for rubrics without
+  `\solutions` is unchanged. `test_engine_correctness.py` builds such an exam
+  and counts both in each copy.
+
+- **A `\problem[...]` points list was checked against `\ppart` alone.** A
+  bank written with the exam class's own `\part[n]` logged "has 0 part(s) but
+  3 point value(s) given" for every multi-part problem, which buried any
+  warning that meant something. Both kinds of part are now counted. Since
+  `\part` never receives the list, the check also says so when the list
+  cannot be what prints: a `\part` with no `[n]` of its own prints no points,
+  and a `\part[n]` whose points differ from the list prints its own. `\ppart`
+  alone still takes the list's points and stretch, so no layout changes.
+  `test_part_points.lua` covers it.
+
 - **An exam's cover ignored `exam-title`.** The running header, and now the
   exam overview, used `\GetExamTitle`, but `\maketitle` set "Exam <number>" by
   hand, so `exam-number = {Final}` with `exam-title = {Final Exam}` still put
