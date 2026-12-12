@@ -476,6 +476,8 @@
 % \if@pbank@qopen below but not an undefined \if@pbank@qopen.
 \newif\if@pbank@qopen
 \newif\if@pbank@afterhead
+\newif\if@pbank@qreopen
+\newif\if@pbank@headtop
 \ifdefined\TeXLibAccessibleMode
 	% The vertical space around a heading follows the untagged copy too, where
 	% the heading, the rule under it and the problem after it are paragraphs
@@ -487,7 +489,11 @@
 	% \questionshook sets \topsep to \itemsep plus the \parsep that the first
 	% item takes back out. A problem straight after a heading is spaced by
 	% \@outerparskip minus \parskip (\@nbitem), which needs the \parskip outside
-	% the list back at its own value when the list opens. Measured on Math 182's
+	% the list back at its own value when the list opens. That holds for the
+	% section's first problem. A later one whose heading starts a page has no
+	% rule above it either, and there it is the list's next item, spaced by
+	% \itemsep and \parsep, so \questionshook gives \@nbitem a \parskip of their
+	% sum (\@trivlist reads it after the hook). Measured on Math 182's
 	% Exam 1 review, every page with a heading on it is pixel-identical to the
 	% untagged page; test_problems_heading_tagged.py checks the positions.
 	\newlength{\pbank@qindent}
@@ -500,6 +506,13 @@
 	\newcommand{\pbank@qlist@open}{%
 		\if@pbank@qopen\else
 			\global\@pbank@qopentrue
+			\@pbank@headtopfalse
+			\if@pbank@qreopen
+				\ifnum\pbank@lua{tex.sprint(pbank_first_on_page and 1 or 0)}=1
+					\@pbank@headtoptrue
+				\fi
+			\fi
+			\global\@pbank@qreopentrue
 			\begingroup
 				\parskip\pbank@listparsep
 				\pbank@lua{pbank_emit_sep() pbank_first_on_page = true}%
@@ -512,7 +525,10 @@
 	}
 	\providecommand{\questionshook}{}%
 	\g@addto@macro\questionshook{%
-		\if@pbank@afterhead\topsep\itemsep\advance\topsep\parsep\fi}
+		\if@pbank@afterhead
+			\topsep\itemsep\advance\topsep\parsep
+			\if@pbank@headtop\parskip\topsep\fi
+		\fi}
 	\newcommand{\pbank@qlist@close}{%
 		\if@pbank@qopen
 			\global\@pbank@qopenfalse
@@ -940,6 +956,7 @@
 	%   so that a heading ahead of that problem is not inside it.
 	\ifdefined\TeXLibAccessibleMode
 		\global\@pbank@qopenfalse
+		\global\@pbank@qreopenfalse
 		\pbank@outerparskip\parskip
 		\begingroup\@listi\global\pbank@listparsep\parsep\endgroup
 	\else

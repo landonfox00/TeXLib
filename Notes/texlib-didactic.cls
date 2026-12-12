@@ -347,6 +347,7 @@
 \@didactic@enumbold{lemma}
 \@didactic@enumbold{conjecture}
 \@didactic@enumbold{proposition}
+\@didactic@enumbold{slogan}
 % amsthm definition style (definition family):
 \@didactic@enumbold{definition}
 \@didactic@enumbold{convention}

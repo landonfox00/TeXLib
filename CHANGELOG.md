@@ -19,7 +19,9 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
   not have.
 
 - **Reading aids for lecture notes (`texlib-pedagogy.sty`, loaded by
-  `didactic`).** `\slogan{...}` states a result in words under it. Three boxes
+  `didactic`).** `{slogan}` states a result in words, in its own box numbered
+  with the theorems like a proposition (`{slogan*}` unnumbered; also in
+  `pset`, which has no off switch for it). Three boxes
   open a section: `{ataglance}` (its results), `{whycare}` (what it is for) and
   `{inarush}` (what a reader in a hurry cannot skip), with `\keyitem{label}{text}`
   for a linked list of results and `\skipto{label}` for a one-line skip.
@@ -29,6 +31,23 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
   `texlib-coursemeta.sty` (`slogans`, `at-a-glance`, `why-care`, `in-a-rush`,
   `why-links`), on unless set to `false` as a class option or in
   `coursemeta.tex`; an aid that is off prints nothing.
+
+- **An exam can write its students' "what to expect" handout.** With
+  `exam-overview = true`, a default `autoexam` build also writes
+  `<base>_overview.pdf`: the exam's date, its problem and page count, the
+  sections it covers, one row per problem (section, description, points, where
+  to study) and the exam's instructions, with no problem statement. It is read
+  from the exam's body, so it cannot drift from the exam, and its rows follow
+  `\shuffle[pages]` (by page) or `\shuffle` (unnumbered).
+  `\problemoverview{id}{summary = ..., study = ...}` describes a problem for one
+  exam; a bank's `summary` and `study` keys do it for every exam, and its
+  `topic` is the fallback (`\overviewtopic{ibp}{Integration by parts}` names a
+  topic once for a course). It is the new `overview` build variant
+  (`\ShowOverview`), planned only when the key is on, and build mode `overview`
+  writes it alone. Bank header values may now hold a comma inside braces. A
+  problem's `section` may be a range (`2.1--2.2`) or a braced list
+  (`{R.12, 5.6}`); "Sections covered" counts each section it names once and
+  joins consecutive sections of a chapter with a dash ("2.1--2.3, 2.5").
 
 - **Exam and review aids (`texlib-examaids.sty`, loaded by `autoexam`, `quiz`,
   `bank` and `didactic`).** `\checkanswer[prompt]` asks for a check after a
@@ -595,6 +614,12 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
   alone still takes the list's points and stretch, so no layout changes.
   `test_part_points.lua` covers it.
 
+- **An exam's cover ignored `exam-title`.** The running header, and now the
+  exam overview, used `\GetExamTitle`, but `\maketitle` set "Exam <number>" by
+  hand, so `exam-number = {Final}` with `exam-title = {Final Exam}` still put
+  "Exam Final" on the cover. The cover now uses `\GetExamTitle`, which is
+  "Exam <number>" when no title is set.
+
 - **`texlib_cli.py` crashed on output its console encoding could not hold.**
   Redirected to a file or a pipe on Windows, stdout is cp1252 with a strict
   error handler, and a build echoes the engine's log. The University of
@@ -606,6 +631,49 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
   prints as `ʻ` and the build carries on. `test_texlib_cli.py` runs the
   CLI in a child process with `PYTHONIOENCODING=cp1252`, because the suite
   reconfigures its own stdout and could not see this from inside.
+
+- **A key that is a page longer than its student copy is reported.** A
+  multiple-choice key sets the choices in a narrower column, a choice that
+  wraps makes its row taller, and the last problem of a page moves to the next.
+  No solution is too tall for its blank then, so the build said nothing: Math
+  182's Exam 1, version B, had a key of 13 pages for a paper of 12. The build
+  now counts every copy's pages, from each compile's log and `.vmap`, and the
+  key block of the summary names each inline key whose count is not the student
+  copy's, with both counts. Compact and tagged keys are not compared, a page
+  the fit pass already reported as added is not reported again, and the pages
+  `\scorepage*` adds are allowed for. The block's heading is now "inline keys
+  that do not match the student copy".
+
+- **Grading notes that did not fit cost the `solutions` key its layout.** The
+  room a student copy reserves was all or nothing and included the
+  instructor's grading footer. On a page that could hold the answers but not
+  the notes, nothing was reserved, so the `solutions` key ran over as well. Each
+  blank now has two sizes, with and without the footer, and a page that cannot
+  hold the first uses the second. The student copy and the `solutions` key match
+  there, and the instructor's copy makes room for its notes alone. Its warning
+  says so ("room for grading notes").
+
+- **A tall solution with nothing after it printed through the footer.** The
+  room above it was computed with the page's other blanks at the size TeX had
+  stretched them to, and then those blanks were shrunk, so the page came out
+  short of the room it had counted. In Math 182's Exam 3 the instructor's notes
+  on the last problem ran 97pt past the bottom margin. The room is now computed
+  from the blanks' natural sizes. A solution that still does not fit continues
+  on an added page, like any other. One that is over by no more than its
+  closing padding (12pt) stays where it is.
+
+- **A `\newpage` straight before a `\section*` in `{problems}` was dropped.**
+  The heading cleared the pending break and started no page of its own. It now
+  carries the break, and the heading starts the new page. The tagged copy, which
+  reopens its question list after a heading, spaces the problem under it as
+  the untagged copy does.
+
+- **The multiple-choice key's two columns left a fifth of the line empty.**
+  Their widths were computed when `texlib-solutions.sty` loaded, from the exam
+  class's default 360pt line, before the page geometry was set. They are now
+  42% and 54% of the line each problem is set on (about 449pt). A document that
+  sets `\@mc@choicew` or `\@mc@solw` itself keeps its own widths. Every
+  side-by-side multiple-choice key changes, and its solutions wrap less.
 
 - **A tall one-line part answer covered the question above it.** In an inline
   key, a `{partsolution}` set on its header's line (`texlib_keyfit.runin`) kept

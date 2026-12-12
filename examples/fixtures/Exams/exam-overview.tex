@@ -1,0 +1,27 @@
+% exam-overview.tex -- the "what to expect" handout (exam-overview = true, the
+% `overview' build variant). \ShowOverview is what the builder injects for that
+% variant; it is written here so the smoke build, which builds this file once,
+% builds the overview. Two versions with \shuffle[pages], so the rows are
+% labelled by page (i., ii.) and the shuffle sentence prints. The bank gives
+% aids_check a study key with a braced comma, aids_recall only a topic (the
+% description falls back to it) and aids_essay a summary; \problemoverview gives
+% aids_recall a study note, and \overviewtopic names aids_check's topic. No
+% problem statement may print.
+\def\ShowOverview{}
+\documentclass[exam-overview = true]{autoexam}
+\versions{A, B}
+\shuffle[pages]
+\examsetup{number=1, date={Friday, March 5}}
+\loadbank{exam-aids-bank.tex}
+\problemoverview{aids_recall}{study = {OVSTUDYMARK the formula sheet}}
+\overviewtopic{log-equations}{OVTOPICMARK Solve log equations}
+
+\begin{document}
+\maketitle
+\begin{problems}
+	\problem[3,3]{aids_check}
+	\problem[1,1,1,1]{aids_recall}
+	\newpage
+	\problem[6]{aids_essay}
+\end{problems}
+\end{document}

@@ -893,8 +893,8 @@ class CliHost:
         keyfit = getattr(self.host, "keyfit_summary", None) or []
         if keyfit:
             sys.stderr.write(
-                "\ntexlib: inline key solutions taller than their answer "
-                "space in %s:\n" % os.path.basename(self.root))
+                "\ntexlib: %s, in %s:\n"
+                % (self.core_mod.KEYFIT_HEADER, os.path.basename(self.root)))
             for row in keyfit:
                 sys.stderr.write("  %s\n" % row)
             sys.stderr.write("  %s\n" % self.core_mod.KEYFIT_ADVICE)
@@ -947,7 +947,8 @@ def cmd_modes(args):
     core = import_core()
     print("Build modes (--mode):")
     for name in ("default", "base", "student", "solutions", "solutions-inline",
-                 "instructor", "draft", "quick", "full", "accessible"):
+                 "instructor", "overview", "draft", "quick", "full",
+                 "accessible"):
         print("  %-18s %s" % (name, _MODE_HELP.get(name, "")))
     if core.RENAMED_MODES:
         print()
@@ -964,6 +965,7 @@ _MODE_HELP = {
     "solutions": "the student's key: answers, no grading apparatus",
     "solutions-inline": "answers drawn into the student's blank",
     "instructor": "answers plus rubric and common-error notes",
+    "overview": "an exam's what-to-expect handout for students",
     "draft": "adds a DRAFT watermark",
     "quick": "one pass, no biber; references may be stale",
     "full": "every variant, skipping the content check",

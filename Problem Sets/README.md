@@ -13,7 +13,7 @@ answer key.
 - A `problem` environment with auto-numbered "Problem N." headings
 	and an optional points argument.
 - A `parts` environment for sub-parts labeled `(a)`, `(b)`, `(c)`.
-- Boxed `theorem`, `definition`, `corollary`, `proposition`, `lemma`,
+- Boxed `theorem`, `definition`, `corollary`, `proposition`, `slogan`, `lemma`,
 	`example`, `remark`, `note`, `recall` — same look as `didactic`.
 - A `solution` environment with three behaviors:
 	- **Default** — body discarded entirely (clean assignment sheet).

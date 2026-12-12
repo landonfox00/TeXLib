@@ -1,5 +1,5 @@
 % texlib-pedagogy.sty
-% Reading aids for lecture notes: a slogan under a result, the "At a glance",
+% Reading aids for lecture notes: the off switch for {slogan}, the "At a glance",
 % "Why care?" and "In a rush?" boxes, and "(why?)" links into an appendix of
 % short answers. Loaded by didactic. Each aid has an on/off key in
 % texlib-coursemeta.sty (slogans, at-a-glance, why-care, in-a-rush, why-links),
@@ -16,16 +16,20 @@
 % ==============================================================================
 % Slogans
 % ==============================================================================
-% \slogan{text} -- a one-line statement of a result in words, centred and in
-% italics. Written inside the result's box (last line) or straight after it.
-% \texlibslogan is the style; redefine it to restyle every slogan.
-\newcommand{\texlibslogan}[1]{\itshape #1}
-\NewDocumentCommand{\slogan}{ +m }{%
-	\IfMetaOnTF{slogans}{%
-		\par\nopagebreak\smallskip
-		{\centering\texlibslogan{#1}\par}%
-		\smallskip
-	}{}%
+% {slogan} is a catalog environment (texlib-thmenv.sty), boxed and numbered
+% like a proposition: a result stated in words. The switch is read once the
+% preamble is done (a class option, \metasetup or coursemeta.tex). Off, both
+% {slogan} and {slogan*} swallow their body and tcolorbox's wrapper hooks come
+% off, so nothing is set and the shared counter does not step. A \label inside
+% a slogan that is off is never written, so a \cref to it prints "??".
+\AtBeginDocument{%
+	\IfMetaOnTF{slogans}{}{%
+		\@for\texlib@ped@env:={slogan,slogan*}\do{%
+			\RemoveFromHook{env/\texlib@ped@env/before}[tcolorbox]%
+			\RemoveFromHook{env/\texlib@ped@env/after}[tcolorbox]%
+			\expandafter\RenewDocumentEnvironment\expandafter{\texlib@ped@env}{ o +b }{}{}%
+		}%
+	}%
 }
 
 % ==============================================================================

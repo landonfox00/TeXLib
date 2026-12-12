@@ -460,7 +460,7 @@ _kf_row = "doc_solutions.pdf  page 2: problem 15b is 23pt too tall"
 report = texlib._build_report(
     "doc", [], ["LaTeX Warning: x"] * (texlib.MAX_WARNINGS + 5), log_path,
     [_kf_row])
-_kf_at = report.find("TeXLib: inline key solutions taller")
+_kf_at = report.find("TeXLib: inline keys that do not match the student copy:")
 ok &= check(_kf_at != -1 and ("\n    " + _kf_row + "\n") in report
             and texlib_build.KEYFIT_ADVICE in report,
             "report: keyfit rows get their own block, with the fix")

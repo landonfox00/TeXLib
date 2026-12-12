@@ -313,6 +313,7 @@
 \__texlib_thm_entry:nnnnn {lemma}       {Lemma}       {plain}      {texlibtheorem}     {lem}
 \__texlib_thm_entry:nnnnn {conjecture}  {Conjecture}  {plain}      {texlibtheorem}     {conj}
 \__texlib_thm_entry:nnnnn {proposition} {Proposition} {plain}      {texlibproposition} {prop}
+\__texlib_thm_entry:nnnnn {slogan}      {Slogan}      {plain}      {texlibslogan}      {slog}
 \__texlib_thm_entry:nnnnn {definition}  {Definition}  {definition} {texlibdefinition}  {defn}
 \__texlib_thm_entry:nnnnn {convention}  {Convention}  {definition} {texlibdefinition}  {conv}
 \__texlib_thm_entry:nnnnn {procedure}   {Procedure}   {definition} {texlibprocedure}   {proc}
@@ -517,7 +518,7 @@
 % — call \TeXLibTheorems directly with the list minus `question` instead.
 \newcommand{\TeXLibAllTheorems}[1][]{%
 	\TeXLibTheorems[#1]{%
-		theorem, corollary, lemma, conjecture, proposition,
+		theorem, corollary, lemma, conjecture, proposition, slogan,
 		definition, convention, procedure, challenge, exercise,
 		example, notation, question, remark, recall, note, warning}%
 }

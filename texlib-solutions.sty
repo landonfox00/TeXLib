@@ -191,10 +191,12 @@
 %
 % A third attribute is the answer's FLOOR: the room the student copy keeps for
 % it, so that the key's blank is already as tall as its answer. It is the
-% reach, measured the same way in both copies (see \@sol@ghost below); only an
-% instructor's copy draws more than that, a rubric, and its floor leaves the
-% rubric out so that it keeps the student copy's page. A marker in a student
-% copy carries a floor and nothing else: it has no ink to fit.
+% reach as the instructor's copy draws it, grading footer and all, measured the
+% same way in every copy (see \@sol@ghost below). A fourth is the floor without
+% that footer, \@sol@workdim: what a page keeps when it has no room for the
+% footer too, so that the student copy and a `solutions' key still agree where
+% only the instructor's copy cannot (texlib_keyfit.lua, floors()). A marker in a
+% student copy carries its floors and nothing else: it has no ink to fit.
 \ifdefined\directlua
 	\newattribute\@sol@reach
 	\edef\@sol@reachattr{\the\allocationnumber}
@@ -202,6 +204,8 @@
 	\edef\@sol@whichattr{\the\allocationnumber}
 	\newattribute\@sol@floor
 	\edef\@sol@floorattr{\the\allocationnumber}
+	\newattribute\@sol@work
+	\edef\@sol@workattr{\the\allocationnumber}
 	\newcommand{\@sol@marker}[2]{\hbox
 		\if@sol@ghost\else
 			attr\@sol@reachattr=\number\dimexpr#1\relax
@@ -210,33 +214,28 @@
 		\fi
 		\if@sol@floors
 			attr\@sol@floorattr=\number\@sol@floordim
+			attr\@sol@workattr=\number\@sol@workdim
 		\fi
 		{#2}}
 \else
 	\newcommand{\@sol@marker}[2]{\hbox{#2}}
 \fi
 \newdimen\@sol@floordim
-% The grading footer's share of a solution that does not draw it: a key built
-% without rubrics, from a document whose instructor's copy has them. Its floor
-% is its reach plus this, the room the student copy keeps (\@sol@footerroom).
+\newdimen\@sol@workdim
+% \@sol@footerroom -- set the grading footer at the end of the solution's list
+% and measure what it adds, \@sol@foottotal: the difference between the two
+% floors. The instructor's copy (\ifrubric) keeps the footer it has set. A
+% student copy and a key without rubrics cut it off the list again. Measuring
+% the footer in place, rather than in a box of its own, is what makes the room
+% exact -- the interline glue above it depends on the last line of the answer.
 \newdimen\@sol@foottotal
-% \@sol@footerroom -- set the footer at the end of the solution's list, as a
-% rubric build does, and measure it. A student copy keeps it (its overlay is
-% empty, and its reach is then the instructor's). A key shows its solution, so
-% the footer is measured and cut off the list again: what it added to the
-% list's total is the room left for it. Measuring the footer in place, rather
-% than in a box of its own, is what makes the room exact -- the interline glue
-% above it depends on the last line of the answer.
 \newcommand{\@sol@footerroom}{%
-	\if@sol@ghost
-		\@emit@sol@footer
-	\else
-		\par
-		\directlua{texlib_keyfit.mark_tail()}%
-		\@emit@sol@footer
-		\par
-		\global\@sol@foottotal=\directlua{texlib_keyfit.cut_tail()}sp\relax
-	\fi}
+	\par
+	\directlua{texlib_keyfit.mark_tail()}%
+	\@emit@sol@footer
+	\par
+	\global\@sol@foottotal=\directlua{texlib_keyfit.%
+		\ifrubric tail_growth\else cut_tail\fi()}sp\relax}
 
 % \if@sol@ghost -- a student copy typesetting a hidden solution the way the
 % inline key draws it, to leave the same marker with the same floor. Its ink
@@ -352,7 +351,7 @@
 		\@sol@spillstate\z@
 		\directlua{texlib_keyfit.fit(\number\@outputbox, \@sol@reachattr,
 			\ifdefined\pbank@sepattrnum \pbank@sepattrnum \else -1 \fi,
-			\@sol@whichattr, \@sol@floorattr)}%
+			\@sol@whichattr, \@sol@floorattr, \@sol@workattr)}%
 		\ifnum\@sol@spillstate>\z@
 			\begingroup
 				\vbadness\@M \vfuzz\maxdimen
@@ -755,18 +754,16 @@
 			%
 			% The footer is drawn only in a rubric build, but every copy of an
 			% inline document keeps its room, so that the instructor's copy is
-			% the student's page with ink added (\@sol@footerroom). A student
-			% copy draws nothing here anyway, so it sets the footer and measures
-			% it; a key without rubrics measures it and takes it out again.
+			% the student's page with ink added (\@sol@footerroom).
 			\global\@sol@foottotal\z@
-			\ifrubric
-				\@emit@sol@footer
-			\else\if@sol@floors
+			\if@sol@floors
 				\ifx\@sol@cerr\@empty \ifx\@sol@rubric\@empty \else
 					\@sol@footerroom \fi
 				\else
 					\@sol@footerroom
 				\fi
+			\else\ifrubric
+				\@emit@sol@footer
 			\fi\fi
 		\egroup
 		\@in@solutionfalse
@@ -909,7 +906,13 @@
 		% no ink.
 		\if@sol@inline
 			\@sol@reachdim\dimexpr\baselineskip+\dp\@sol@vtop+6\p@\relax
-			\@sol@floordim\dimexpr\@sol@reachdim+\@sol@foottotal\relax
+			\ifrubric
+				\@sol@floordim\@sol@reachdim
+				\@sol@workdim\dimexpr\@sol@reachdim-\@sol@foottotal\relax
+			\else
+				\@sol@workdim\@sol@reachdim
+				\@sol@floordim\dimexpr\@sol@reachdim+\@sol@foottotal\relax
+			\fi
 			\if@sol@ghost
 				\setbox\@sol@outer\hbox{}%
 			\else
@@ -1025,17 +1028,21 @@
 		% The part's footer -- its common errors beside its rubric -- is drawn
 		% only in a rubric build, and every copy of an inline document keeps
 		% its room, as {solution} does (\@sol@footerroom). A copy that does not
-		% draw it measures the stack with it, from a copy of the body.
+		% draw it measures the stack with it, from a copy of the body, and the
+		% one that does draw it measures the stack without.
 		\@partsol@hasfootfalse
 		\ifx\@partsol@rubric\@empty\else \@partsol@hasfoottrue \fi
 		\ifx\@partsol@cerr\@empty\else \@partsol@hasfoottrue \fi
 		\@sol@floordim\z@
-		\if@sol@inline \if@sol@floors \ifrubric\else \if@partsol@hasfoot
+		\@sol@workdim\z@
+		\if@sol@inline \if@sol@floors \if@partsol@hasfoot
 			\texlib@acc@tagsuspend
-			\setbox\@tempboxa\vtop{\@partsol@stack\copy\@partsol@foot}%
+			\setbox\@tempboxa\vtop{\@partsol@stack\copy
+				\ifrubric\else\@partsol@foot\fi}%
 			\texlib@acc@tagresume
-			\@sol@floordim\dimexpr\baselineskip+\dp\@tempboxa+6\p@\relax
-		\fi \fi \fi \fi
+			\@tempdima\dimexpr\baselineskip+\dp\@tempboxa+6\p@\relax
+			\ifrubric \@sol@workdim\@tempdima \else \@sol@floordim\@tempdima \fi
+		\fi \fi \fi
 		% Header, body and any footer share one vtop so a single fill backs them.
 		\setbox\@partsol@wrap\vtop{%
 			\@partsol@stack\box
@@ -1062,6 +1069,7 @@
 		% Read before the frame consumes the wrap.
 		\@sol@reachdim\dimexpr\baselineskip+\dp\@partsol@wrap+6\p@\relax
 		\ifdim\@sol@floordim=\z@ \@sol@floordim\@sol@reachdim \fi
+		\ifdim\@sol@workdim=\z@ \@sol@workdim\@sol@reachdim \fi
 		% A student copy measures and stops here: its overlay is empty.
 		\if@sol@ghost
 			\setbox\@partsol@outer\hbox{}%
@@ -1395,8 +1403,19 @@
 % the solution sit full width below the choices.
 % Choices column is narrower than the solution column -- choices are short
 % (single terms/expressions), while solutions are prose and need the room.
-\newlength{\@mc@choicew}  \setlength{\@mc@choicew}{0.42\linewidth}
-\newlength{\@mc@solw}     \setlength{\@mc@solw}{0.54\linewidth}
+%
+% The columns are shares of the line the problem is set on, so they are worked
+% out there, in \@mcframe@begin. Set here, at load time, they were shares of the
+% exam class's own 360pt line, which the geometry loaded later makes 449pt, and
+% the two columns left a fifth of the line empty between them. \@mc@choicew and
+% \@mc@solw stay zero; a document that sets either keeps the width it sets.
+\newlength{\@mc@choicew}
+\newlength{\@mc@solw}
+\newlength{\@mc@choicecol}
+\newlength{\@mc@solcol}
+\newcommand{\@mc@setcolumns}{%
+	\setlength{\@mc@choicecol}{\ifdim\@mc@choicew>\z@ \@mc@choicew\else 0.42\linewidth\fi}%
+	\setlength{\@mc@solcol}{\ifdim\@mc@solw>\z@ \@mc@solw\else 0.54\linewidth\fi}}
 % MC-key layout: side-by-side (default -- choices | solution columns, compact so
 % four keys pack to a page) vs STACKED (solution full-width below the choices).
 % Both layouts inverse-search now. Side-by-side used to orphan the solution
@@ -1414,7 +1433,8 @@
 	\global\@sol@inmctrue
 	\par
 	\ifsolutions \if@mc@inline\else \if@mc@keystacked\else
-		\noindent\begin{minipage}[t]{\@mc@choicew}%
+		\@mc@setcolumns
+		\noindent\begin{minipage}[t]{\@mc@choicecol}%
 		% \begin{choices} starts with glue (its topsep addvspace), not a box, so
 		% \vtop (what [t] positioning is built on) can't find a first box to
 		% align against and falls back to treating the WHOLE box as hanging
@@ -1488,7 +1508,7 @@
 			% Side-by-side: close the choices column, open the (narrow) solution
 			% column. Drop the box's outer padding so the "Solution." header
 			% top-aligns with choice A and the column doesn't outgrow the choices.
-			\end{minipage}\hfill\begin{minipage}[t]{\@mc@solw}%
+			\end{minipage}\hfill\begin{minipage}[t]{\@mc@solcol}%
 		\fi
 		\setlength{\@sol@outervsep}{0pt}%
 	\fi \fi

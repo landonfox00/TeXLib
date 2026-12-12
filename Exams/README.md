@@ -307,6 +307,10 @@ A part answer of one line goes on its header's line ("**Solution.** x = 3"),
 in an inline key and in the room its student copy keeps for it. A longer one
 keeps the header on a line of its own.
 
+Where a page has room for its answers but not for the grading footers as well,
+it reserves the answers alone. The student copy and the `solutions` key still
+match, and the instructor's copy makes room for its notes by itself.
+
 The room is the student copy's only where the keys are inline (`\keylayout`
 below) and the copy is not tagged. A multiple-choice key, which sets its
 answer beside the choices, takes none. The room includes the grading
@@ -315,9 +319,9 @@ answer, in every copy of the document: the student copy and a `solutions` key
 keep the space blank, so the instructor's copy is the student page with ink
 added, cover included (its label is written on the name line). A key drawn
 inline (the `solutions-inline` build mode) from a document whose keys are
-`compact`, since its student copy made no room. The page height does not
-change. Where room was made, the key page no longer matches the student page,
-and the build warns, naming each solution by the label the student copy
+`compact` makes its own room, since its student copy made none. The page height
+does not change. Where room was made, the key page no longer matches the student
+page, and the build warns, naming each solution by the label the student copy
 prints:
 
 ```
@@ -328,17 +332,40 @@ Package texlib-solutions Warning: Page 2 (version B): a solution is too tall.
 (texlib-solutions)                a bigger \workbox, or a shorter solution.
 ```
 
-The version appears only in a document of several. The build summary repeats
-every such page, from every key the build wrote, in a block of its own:
+The version appears only in a document of several. An instructor's copy whose
+answers fit and whose grading notes do not gets a notice of its own:
 
 ```
-TeXLib: inline key solutions taller than their answer space:
-    exam_solutions.pdf  version B, page 2: problem 15b is 23pt too tall (what follows moved 23pt)
+Package texlib-solutions Warning: Page 4 (version A): room for grading notes.
+(texlib-solutions)                9: 192pt over; nothing follows it
+(texlib-solutions)                Only the instructor's copy is affected.
 ```
+
+The build summary repeats every such page, from every key the build wrote, in a
+block of its own. It also counts each copy's pages, and names a key whose count
+is not the student copy's:
+
+```
+TeXLib: inline keys that do not match the student copy:
+    exam_solutions.pdf  version B, page 2: problem 15b is 23pt too tall (what follows moved 23pt)
+    exam_instructor.pdf  version A, page 4: room made for the grading notes of problem 9, 192pt more than its blank (nothing follows it)
+    exam_solutions.pdf, exam_instructor.pdf  version B has 13 pages; the student copy has 12
+```
+
+A count that differs with no solution named is usually a multiple-choice page:
+the key sets the choices in a narrower column, a choice that wraps makes its
+problem taller, and the last problem on the page moves to the next. Put a
+`\newpage` before the problem that should start the next page, so every copy
+breaks there. The page `\scorepage*` adds is not counted against the key.
 
 The CLI prints the block again at the end of its output, under `--quiet` too,
-and Sublime shows it in the build panel and the status bar. A build whose key
-solutions all fit prints nothing extra.
+and Sublime shows it in the build panel and the status bar. A build whose keys
+all match their student copies prints nothing extra.
+
+The multiple-choice key sets the choices in 42% of the problem's line and the
+solution in 54%. To change the shares, set the two lengths in the preamble,
+between `\makeatletter` and `\makeatother`:
+`\setlength{\@mc@choicew}{...}` and `\setlength{\@mc@solw}{...}`.
 
 A page whose answers cannot fit at all, however the space is shared, keeps the
 student copy's own layout, and its key is split:
@@ -452,6 +479,51 @@ child"). The model answer and its `\rubric` lines go in the problem's
 `{solution}` as usual. A compact key (`\keylayout{compact}`) drops the lines; an
 inline key keeps them and sets the answer after them. The spacing defaults to
 `\texlibessayspacing` (0.33in).
+
+### The exam overview: what to expect
+
+`exam-overview = true` (a class option, `\meta` or `coursemeta.tex`) makes a
+default build also write `<base>_overview.pdf`, a one-page handout for students
+before the exam. It gives the exam's title, course, term and date; how many
+problems on how many pages; the sections covered; one row per problem with its
+section, what it asks, its points and where to study; and the exam's own
+instructions under "On the day". No problem statement is on it. A problem's
+`section` may name a range, `section = 2.1--2.2`, or a list in braces,
+`section = {R.12, 5.6}`: its row prints it as written, and "Sections covered"
+counts each section it names once (a range in one chapter names every section
+in it). That line joins consecutive sections of a chapter with a dash: 2.1,
+2.2, 2.3 and 2.5 print as "2.1--2.3, 2.5". A sample is
+`examples/fixtures/Exams/exam-overview.tex`.
+
+The handout is read from the exam's body, so it matches the exam. The rows
+follow the shuffle: under `\shuffle[pages]` they are grouped by page (i., ii.,
+...) and numbered within a page, under `\shuffle` they carry no number, and an
+unshuffled exam gives each problem's number and page. A second version adds a
+line saying the order changes between versions.
+
+A row's description is, first found:
+
+1. `\problemoverview{<id>}{summary = ...}` in the exam's preamble;
+2. the bank problem's `summary` key;
+3. its `topic` key, as words (`quadratic-models` reads "Quadratic models"), or
+   as `\overviewtopic{<topic>}{<words>}` names it. Put those in a course's
+   `preamble.tex` once: `\overviewtopic{ibp}{Integration by parts}`.
+
+`study` (the last column) and `section` come from `\problemoverview`, then the
+bank. Brace a value that holds a comma:
+
+```latex
+\problemoverview{u3_projectile_model}{study = {Similar to Quiz 3}}
+\problemoverview{u3_power_transform_pair}{
+	summary = {Graph two transformations of $y = x^3$, $x^4$ or $x^5$}}
+```
+
+A `\problem` written as a filter (`\problem{section=3.4, topic=...}`) draws a
+different problem on each version, so its row uses the filter's own keys. The
+Points column is left out when no problem gives its points in the source, and
+the Where-to-study column when no problem has a `study`. The off value is the
+default, so a review or a coworker's exam gets no extra PDF; build mode
+`overview` (Ctrl+Shift+B) writes the handout alone, whatever the key says.
 
 ### Smart columns
 

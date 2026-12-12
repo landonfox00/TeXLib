@@ -531,8 +531,8 @@ def main() -> int:
                f"{m.group(2)}pt too tall (what follows moved {m.group(3)}pt)\n"
                if m else "8a")
         check("WORKBOX: the build summary has a line for part 8a",
-              block.startswith("TeXLib: inline key solutions taller than "
-                               "their answer space:\n") and row in block,
+              block.startswith("TeXLib: inline keys that do not match the "
+                               "student copy:\n") and row in block,
               block)
         check("summary: one line per page the warnings name",
               len(core.keyfit_summary) == 4, str(core.keyfit_summary))
