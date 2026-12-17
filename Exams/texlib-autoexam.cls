@@ -1026,19 +1026,21 @@
 				{ \tl_use:c { g__meta_#1_tl } } } }
 		{ \todo }
 }
+% A final exam is one whose exam-number is "final" in any case (Final, final,
+% FINAL). It takes coursemeta's final-date and the title "Final Exam".
+\prg_new_conditional:Npnn \__autoexam_if_final: { p, T, F, TF } {
+	\str_if_eq:eeTF { \str_casefold:V \g__autoexam_number_tl } { final }
+		{ \prg_return_true: } { \prg_return_false: }
+}
 \cs_new:Npn \__autoexam_coursemeta_date: {
 	\tl_if_empty:NTF \g__autoexam_number_tl
 		{ \todo }
 		{
-			% A final exam (exam-number = Final/final) inherits coursemeta's
-			% final-date; a numbered exam inherits exam<number>-date.
-			\str_if_eq:eeTF { \tl_use:N \g__autoexam_number_tl } { Final }
+			% A final exam inherits coursemeta's final-date; a numbered exam
+			% inherits exam<number>-date.
+			\__autoexam_if_final:TF
 				{ \__autoexam_meta_date:n { final-date } }
-				{
-					\str_if_eq:eeTF { \tl_use:N \g__autoexam_number_tl } { final }
-						{ \__autoexam_meta_date:n { final-date } }
-						{ \__autoexam_meta_date:n { exam \tl_use:N \g__autoexam_number_tl -date } }
-				}
+				{ \__autoexam_meta_date:n { exam \tl_use:N \g__autoexam_number_tl -date } }
 		}
 }
 \NewExpandableDocumentCommand{\GetExamDate}{}{
@@ -1055,11 +1057,13 @@
 \NewExpandableDocumentCommand{\GetExamPoints}{}{
 	\tl_if_empty:NTF \g__autoexam_points_tl { 100 } { \tl_use:N \g__autoexam_points_tl }
 }
-% \GetExamTitle -- left-header title; defaults to "Exam <n>" (cf. \GetPsetTitle
-% -> "Problem Set <n>", \GetQuizTitle -> "Quiz <n>"), overridable via exam-title.
+% \GetExamTitle -- the title on the cover, in the running header and on the
+% "what to expect" handout. exam-title sets it outright; without one it is
+% "Final Exam" for a final and "Exam <n>" otherwise (cf. \GetPsetTitle ->
+% "Problem Set <n>", \GetQuizTitle -> "Quiz <n>").
 \NewExpandableDocumentCommand{\GetExamTitle}{}{
 	\tl_if_empty:NTF \g__autoexam_title_tl
-		{ Exam~\GetExamNumber }
+		{ \__autoexam_if_final:TF { Final~Exam } { Exam~\GetExamNumber } }
 		{ \tl_use:N \g__autoexam_title_tl }
 }
 

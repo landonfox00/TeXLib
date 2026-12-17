@@ -1108,6 +1108,60 @@ def scenario_dual_rubric_cover():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+# =============================================================================
+# The exam's title: "Final Exam" for a final, exam-title over everything
+# =============================================================================
+# The title was "Exam <number>" for every exam, so exam-number = Final printed
+# "Exam Final" on the cover and in the header of every page.
+EXAM_TITLE_DOC = r"""\documentclass[%s]{autoexam}
+\begin{document}
+\maketitle
+\clearpage
+\begin{questions}
+\question[2] TITLESTEM
+\end{questions}
+\end{document}
+"""
+
+
+def scenario_exam_title():
+    print("\n=== the exam's title on the cover and in the header ===")
+    # (class options, the title expected, a title that must not appear)
+    cases = (
+        ("exam-number=Final", "Final Exam", "Exam Final"),
+        ("exam-number=final", "Final Exam", "Exam final"),
+        ("exam-number=3", "Exam 3", "Final Exam"),
+        ("exam-number=Final, exam-title={Cumulative Final}", "Cumulative Final", "Final Exam"),
+    )
+    for opts, want, never in cases:
+        tmp = tempfile.mkdtemp(prefix="texlib_examtitle_")
+        try:
+            with open(os.path.join(tmp, "title.tex"), "w", encoding="utf-8") as f:
+                f.write(EXAM_TITLE_DOC % opts)
+            aux = os.path.join(tmp, "aux")
+            os.makedirs(aux)
+            for _ in range(2):
+                subprocess.run([LUALATEX, "-interaction=nonstopmode", "-output-directory=" + aux,
+                                "title.tex"],
+                               cwd=tmp, capture_output=True, text=True, encoding="utf-8",
+                               errors="replace", env=_texinputs_env(tmp), timeout=180)
+            pdf = os.path.join(aux, "title.pdf")
+            check(f"[{opts}] the build wrote a PDF", os.path.exists(pdf))
+            if not os.path.exists(pdf):
+                continue
+            pages = page_texts(pdf)
+            check(f"[{opts}] a cover and one page of questions", len(pages) == 2,
+                  f"{len(pages)} page(s)")
+            if len(pages) != 2:
+                continue
+            check(f"[{opts}] the cover reads {want!r}", want in pages[0], pages[0][:200])
+            check(f"[{opts}] the header reads {want!r}", want in pages[1], pages[1][:200])
+            check(f"[{opts}] no page reads {never!r}",
+                  all(never not in p for p in pages), " | ".join(p[:120] for p in pages))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main():
     print("TeXLib problem-bank engine correctness tests\n")
     print(f"  build root: {_build_root()}  (override with TEXLIB_TEST_ROOT)")
@@ -1135,6 +1189,7 @@ def main():
     scenario_page_points()
     scenario_byversion_expands()
     scenario_dual_rubric_cover()
+    scenario_exam_title()
 
     print(f"\n{_PASS} passed, {_FAIL} failed")
     return 1 if _FAIL else 0
