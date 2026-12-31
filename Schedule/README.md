@@ -10,7 +10,7 @@ declarations — no manual day-by-day data entry.
 - A `schedule` environment that does the date arithmetic and renders
 	the calendar grid.
 - High-level directives: `\section`, `\topic`, `\holiday`, `\quiz`,
-	`\noquiz`, `\examreview`, `\exam`, `\finalreview`, `\finalsweek`,
+	`\quizcanceled`, `\noquiz`, `\examreview`, `\exam`, `\finalreview`, `\finalsweek`,
 	`\winterbreak`, `\note`, `\syllabus`, `\debugdate`.
 - Auto-fed by `coursemeta.tex`: start/end dates, final dates,
 	lecture-days, year are all metadata.
@@ -163,6 +163,7 @@ automatically.
 | `\holiday{start}[end]{label}`      | Multi-day holiday range.                         |
 | `\noquiz{date}`                    | Suppress the auto-quiz on `date`.                |
 | `\quiz[opts]`                      | Force a quiz; opts can be `date=…`.              |
+| `\quizcanceled[opts]`              | A quiz that was called off: its title stays, struck through, with no quiz color. Same opts as `\quiz`: `date=…`, `id=…`. |
 | `\note[date]{text}`                | Annotate a specific date.                        |
 | `\syllabus`                        | Alias for `\topic{Syllabus}` (weight 1.0).       |
 | `\examreview[w]`                   | Add an exam-review block.                        |
@@ -187,6 +188,16 @@ the package and must accompany `schedule.cls`.
 - **Quiz handling:** `quiz-days` declares the day of week quizzes
 	fall on; the scheduler auto-emits one each week. Use `\noquiz{date}`
 	to suppress, or `\quiz[date=…]` to override the day.
+- **A canceled quiz:** use `\noquiz{date}` for a week that never had a
+	quiz, and `\quizcanceled[date=…]` for a quiz that was announced and then
+	called off, so that students still see "Quiz 2" on its day, crossed out.
+	If you place quizzes by hand, change that day's `\quiz` to
+	`\quizcanceled`. On a `quiz-days` day it takes the place of the automatic
+	quiz. It keeps its number either way: the next quiz is Quiz 3, with no
+	`id=3`. The PDF's text says "Quiz 2 (canceled)", which is what a screen
+	reader reads and what a search or a copy finds, and the `.schedmeta` file
+	lists it as `kind=canceled-quiz`, so a calendar made from it has no quiz
+	that day.
 - **Spring break / multi-day holidays:** `\holiday{3-23}[3-27]` covers
 	the inclusive date range.
 - **Exam after a unit:** the typical pattern is

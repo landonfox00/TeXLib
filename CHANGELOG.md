@@ -6,6 +6,15 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **`\quizcanceled` crosses a canceled quiz out on the schedule.**
+  `\quizcanceled[date=12-30]` keeps "Quiz 2" on its day with a line through it
+  and no quiz color, in both the default grid and `box-grid`. It takes the
+  options of `\quiz` (`date`, `id`), uses no lecture time, and keeps its number,
+  so the next quiz is Quiz 3 without `id=3`. On a `quiz-days` day it replaces
+  the automatic quiz. The text of the PDF reads "Quiz 2 (canceled)", since a
+  screen reader does not announce the line, and `.schedmeta` lists it as
+  `kind=canceled-quiz`, not as a quiz.
+
 - **`\term{word}` marks the word a definition defines.** It sets the word in
   bold, and `\texlibtermstyle` restyles every term at once. Defined in
   `texlib-utilities.sty`, so `didactic`, `pset` and `report-card` have it; a

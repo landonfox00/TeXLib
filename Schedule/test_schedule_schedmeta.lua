@@ -181,6 +181,41 @@ check("...and the final, pinned by date, does not move",
 	by_id["final"] and by_id2["final"]
 		and by_id["final"].date == by_id2["final"].date)
 
+-- ---- a canceled quiz is not a live quiz ------------------------------------
+-- The calendar sync makes an event, and a "Write Quiz N" task, for every
+-- kind=quiz record. A canceled quiz must give it neither, by hand or on an
+-- automatic quiz day, and must not shift the ids of the live ones.
+local function run_canceled(quiz_days, opts)
+	cnt_quiz, cnt_lecture, cnt_exam = 0, 0, 0
+	day_capacity_map, quiz_idx_map, exam_idx_map = {}, {}, {}
+	init_scheduler("2026-01-12", "3-13", "MWF", "", quiz_days, "1.0", "2026")
+	at(40, function() L_quiz_canceled(opts) end)
+	at(41, function() L_section(nil, "1.1 Sets", "8.0") end)
+	tex.inputlineno = 200
+	render_grid()
+	local by = {}
+	for _, r in ipairs(read_schedmeta() or {}) do by[r.id] = r end
+	return by
+end
+
+for _, case in ipairs({
+	{ "quiz day",  "F", "date=1-23",       "2" },
+	{ "by hand",   "",  "date=1-23, id=2", "2" },
+}) do
+	local name, by = case[1], run_canceled(case[2], case[3])
+	local rec = by["canceled-quiz-" .. case[4]]
+	check("canceled quiz (" .. name .. "): no live quiz record on its day",
+		by["quiz-" .. case[4]] == nil and next(by) ~= nil)
+	check("canceled quiz (" .. name .. "): a record of its own kind says so",
+		rec ~= nil and rec.kind == "canceled-quiz" and rec.date == "2026-01-23"
+			and rec.title == "Quiz 2 (canceled)", rec and rec.title)
+	if case[2] ~= "" then
+		check("canceled quiz (" .. name .. "): the live ones are quiz-1 and quiz-3",
+			by["quiz-1"] ~= nil and by["quiz-1"].date == "2026-01-16"
+				and by["quiz-3"] ~= nil and by["quiz-3"].date == "2026-01-30")
+	end
+end
+
 -- ---- exam-days: exams sit outside lecture ----------------------------------
 -- A course whose exams are given in a Friday recitation. Topics must still flow
 -- only across the lecture days, and \exam must jump to the next exam day rather

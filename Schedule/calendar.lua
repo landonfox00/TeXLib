@@ -105,6 +105,8 @@ function Cell:get_render_text(sanitize_func)
 					-- If we want "Quiz 5", we can construct it here
 					-- For now, we assume evt.name contains "Quiz 5"
 					text = "\\textbf{" .. text .. "}"
+				elseif evt.type == "CanceledQuiz" then
+					text = "\\schedcanceled{" .. text .. "}"
 				elseif evt.type == "Recitation" then
 					text = "\\textit{" .. text .. "}"
 				end
