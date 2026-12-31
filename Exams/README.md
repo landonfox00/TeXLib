@@ -136,13 +136,14 @@ backward-compat alias (it forwards to `\meta` internally).
 | Canonical key            | Legacy bare key       | Effect                                       |
 |--------------------------|-----------------------|----------------------------------------------|
 | `exam-number`            | `number`              | Stored as `\theExamNumber`                   |
+| `exam-title`             | `title`               | The title on the cover, in the running header and on the overview handout, as `\GetExamTitle`. Default "Exam <number>", or "Final Exam" when `exam-number` is `final` in any case |
 | `exam-date`              | `date`                | Stored as `\theExamDate`                     |
 | `exam-postscript`        | `ps`                  | Postscript shown on the title page           |
 | `points`                 | —                     | Declared point total (default 100); the point-total check warns on mismatch |
 | `exam-instructions`      | —                     | Inline instructions text (boxed); overrides the default file |
 | `exam-instructions-file` | `instructions-file`   | Filename (no `.tex`) for instructions, `\input` unboxed and overriding inline; default file `autoexam-instructions`. Settable course-wide in `coursemeta.tex`. |
 
-**Exam date from coursemeta.** If `exam-date` is not set on the document, `autoexam` falls back to the coursemeta `exam<N>-date` key whose number matches `exam-number` (for example, `exam-number=3` → `exam3-date`). An explicit local `exam-date` always wins; with neither, the date shows the `\todo` placeholder. Set `exam1-date`..`exam5-date` (and `final-date`) once in `coursemeta.tex` to share them with the syllabus `\examdatetable` — a reschedule is then one edit.
+**Exam date from coursemeta.** If `exam-date` is not set on the document, `autoexam` falls back to the coursemeta `exam<N>-date` key whose number matches `exam-number` (for example, `exam-number=3` → `exam3-date`), and a final (`exam-number=Final`, any case) falls back to `final-date`. An explicit local `exam-date` always wins; with neither, the date shows the `\todo` placeholder. Set `exam1-date`..`exam5-date` (and `final-date`) once in `coursemeta.tex` to share them with the syllabus `\examdatetable` — a reschedule is then one edit.
 
 **Point-total check.** At `\begin{document}`, `autoexam` sums the
 explicitly-annotated `\problem[pts]` points and warns if they don't match
@@ -573,7 +574,7 @@ called directly).
 
 `\maketitle` (overridden by the class)
 Renders the standardized title page: course/term/instructor block,
-exam number/date, version letter (if versioned), the instructions
+exam title (`\GetExamTitle`) and date, version letter (if versioned), the instructions
 (file > inline > the default `autoexam-instructions.tex`, via
 `texlib-instructions`), and the postscript (if set).
 

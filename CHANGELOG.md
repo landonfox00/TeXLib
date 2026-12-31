@@ -412,6 +412,15 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
 
 ### Changed
 
+- **A final exam is titled "Final Exam".** The title was "Exam <number>" for
+  every exam, so `exam-number = Final` printed "Exam Final" on the cover, in the
+  running header and on the "what to expect" handout. An exam whose
+  `exam-number` is `final` in any case now has the title "Final Exam"; other
+  exams keep "Exam <number>". `exam-title` still sets the title outright for any
+  exam (`exam-title = {Cumulative Final}`), and the `final-date` fallback now
+  matches `final` in any case too, by the same test. `test_engine_correctness.py`
+  builds four titles and reads each off the cover and the header.
+
 - **A build checks every tagged PDF it writes, and reports each one.** A build
   ran veraPDF over `<base>_accessible.pdf` and no other file. The builder gave
   its reason: a variant is the same document with different content revealed,
