@@ -105,6 +105,11 @@ your source `.tex` at the `\section` / `\holiday` / `\exam` / … directive
 that produced it. Verified end-to-end against a real build with the
 `synctex` CLI.
 
+A week is as tall as its fullest day, as in the default renderer: a topic
+that wraps, a `\quiz` above it, or a `\note` below it makes the whole row
+grow. The length `\schedrowh` is the least height of a row; set it in the
+preamble to give every week more room.
+
 Limitation: the box grid repeats the day-name header only per page-*group*,
 not per physical page, so a single continuous grid that overflows onto a
 second page has no header on the continuation. For a multi-page schedule,

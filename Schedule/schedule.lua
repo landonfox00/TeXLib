@@ -708,8 +708,8 @@ end
 -- collapsed to the grid file's LAST line, which is never a schedmap key, so the
 -- rewrite finds nothing to remap and the builder honestly leaves clicks landing
 -- in the grid scratch file (see _rewrite_synctex_for_schedmap's writeup).  The
--- box grid instead draws each row as stacked \hbox/\schedcell boxes that ship
--- during ordinary box construction, so SyncTeX records each cell against its
+-- box grid instead builds each row from \schedcell boxes, each one typeset
+-- while TeX reads its own line, so SyncTeX records each cell against its
 -- OWN grid_line and the schedmap remap takes effect — real per-cell inverse
 -- search.  The .schedmap is emitted the same way in both modes; what differs is
 -- whether the engine records per-cell lines for the rewrite to consume.
@@ -1013,7 +1013,7 @@ function render_grid(month_pages, box_grid)
 
 		table.insert(rows, {
 			week_label = week_label,   -- xltabular week cell (\raisebox parbox)
-			week_num   = week_num,     -- plain number for the box-grid \schedlabel
+			week_num   = week_num,     -- plain number for the box-grid \schedrow
 			cells      = cells_out,
 			row_attr   = row_attr,
 			month_set  = row_month_set,
@@ -1111,12 +1111,13 @@ function render_grid(month_pages, box_grid)
 		-- eagerly (per-cell SyncTeX) and rows are atomic across page breaks.
 		-- Structure per row, one cell PER LINE so SyncTeX records each cell on
 		-- its own grid_line (the whole point):
-		--     \kern-\fboxrule\hbox{\schedlabel{N}\scheddivider
-		--     \schedcell{color}{<cell 1>}\kern-\fboxrule
-		--     \schedcell{color}{<cell 2>}\kern-\fboxrule
+		--     \kern-\fboxrule\schedrow{N}
+		--     \schedcell{color}{<cell 1>}
+		--     \schedcell{color}{<cell 2>}
 		--     ...
-		--     \schedcell{color}{<cell k>}}
-		-- The \kern-\fboxrule between cells overlaps shared vertical borders.
+		--     \schedcell{color}{<cell k>}\schedrowend
+		-- \schedrow and \schedcell only typeset; \schedrowend frames the row at
+		-- the height of its tallest cell and places it (see schedule.cls).
 		-- Header/boilerplate carry no source line (nobody inverse-searches them).
 		local ncols = #active_indices
 		-- The header row mirrors a body row: WEEK cell, \scheddivider, day cells.
@@ -1134,10 +1135,8 @@ function render_grid(month_pages, box_grid)
 		end
 		local box_header = "\\hbox{" .. band .. "}\\kern\\dimexpr2pt+\\fboxrule\\relax"
 
-		-- Trailing `%` on every line that continues the row \hbox: inside an
-		-- \hbox a bare newline is a space, and a space after \kern-\fboxrule (or
-		-- after \scheddivider) would reintroduce the inter-cell gap the negative
-		-- kern exists to remove.  The `%` swallows the newline so cells abut.
+		-- Trailing `%` on every line inside a row, so that no newline becomes a
+		-- space between the row's boxes.
 		--
 		-- Each page-group is its OWN \begingroup...\endgroup, and \SchedSetCols
 		-- (which sets \schedcellw with a local \setlength) is re-emitted inside
@@ -1168,19 +1167,18 @@ function render_grid(month_pages, box_grid)
 			emit(group_open)
 			emit(box_header)
 			for _, row in ipairs(group) do
-				-- Open the row \hbox with the week label + doubled divider.  The
-				-- row lead overlaps this row's top border with the previous
-				-- row's bottom border (single shared rule — the vertical twin
-				-- of the inter-cell \kern-\fboxrule); in a continuous grid it
-				-- also carries the page-break reserve (\SchedRowBreak).
+				-- Open the row with its week label.  The row lead overlaps this
+				-- row's top border with the previous row's bottom border
+				-- (single shared rule — the vertical twin of the inter-cell
+				-- \kern-\fboxrule); in a continuous grid it also carries the
+				-- page-break reserve (\SchedRowBreak).
 				-- Discardables after the break vanish, so a row opening a page
-				-- keeps its full border.  Same line as the \hbox so grid-line
+				-- keeps its full border.  Same line as the \schedrow so grid-line
 				-- numbering, and with it the .schedmap contract, is unchanged.
-				emit(row_lead .. "\\hbox{\\schedlabel{" .. row.week_num .. "}\\scheddivider\\kern-\\fboxrule%",
-					row.row_attr)
+				emit(row_lead .. "\\schedrow{" .. row.week_num .. "}%", row.row_attr)
 				local k = #row.cells
 				for ci, c in ipairs(row.cells) do
-					local sep = (ci < k) and "\\kern-\\fboxrule%" or "}"
+					local sep = (ci < k) and "%" or "\\schedrowend"
 					emit("\\schedcell{" .. c.color_name .. "}{" .. c.content .. "}" .. sep,
 						c.source_line or row.row_attr)
 				end

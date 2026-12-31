@@ -582,6 +582,17 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
 
 ### Fixed
 
+- **A full day no longer loses its text in the `box-grid` schedule.** Every row
+  had one fixed height, so a day with more than two lines under its date (a
+  topic that wraps, or a quiz, a topic, and a note together) ran past the
+  bottom of its cell: the next week covered the rest, and in the last week it
+  spilled below the grid. A row is now as tall as its fullest day, as in the
+  default renderer. `\schedrowh` is now the least height of a row, and a
+  schedule whose days all fit renders as before. Every accessible (tagged)
+  schedule uses `box-grid`, whether or not the document asks for it, and the
+  tagged copy is the one a build publishes, so text could be missing from the
+  posted PDF alone.
+
 - **`\byversion` left its conditional open after the text it picked.** It
   typeset the chosen argument inside its `\ifcsname`, with `\else ... \fi`
   still to come, so whatever read the next token got `\else`. A `\foreach`
