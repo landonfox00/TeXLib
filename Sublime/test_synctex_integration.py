@@ -1030,8 +1030,11 @@ def scenario_didactic_bank_problem():
 # source line (the whole point of the mode). These scenarios assert that REAL
 # per-cell accuracy, in contrast to scenarios 4/5 which assert the honest
 # fallback the DEFAULT (xltabular) renderer is stuck with.
+# The quiz column is there for its width: with four day columns, a frame that
+# carries another cell's line wins the click over the text inside it; with
+# three, it wins only in the margin above the text.
 SCHEDULE_BOXGRID_TEX = (
-    "\\documentclass[landscape=true, box-grid=true]{schedule}\n"  # 1
+    "\\documentclass[landscape=true, box-grid=true, quiz-days=T]{schedule}\n"  # 1
     "\\begin{document}\n"                                          # 2
     "\\maketitle\n"                                                # 3
     "\\begin{schedule}\n"                                          # 4
@@ -1042,6 +1045,7 @@ SCHEDULE_BOXGRID_TEX = (
     "\\end{document}\n"                                            # 9
 )
 BOXGRID_HOLIDAY_LINE = 5
+BOXGRID_SYLLABUS_LINE = 6
 BOXGRID_SECTION_LINE = 7
 
 
@@ -1109,6 +1113,18 @@ def scenario_schedule_boxgrid_builder():
             check(f"...at the section's OWN source line ({BOXGRID_SECTION_LINE}), "
                   "distinct from the holiday's -- per-cell, not collapsed",
                   r2["line"] == BOXGRID_SECTION_LINE, f"got line {r2['line']!r}")
+
+        # The empty part of a cell: 18pt below the only line of the first day,
+        # where nothing but the frame and its fill can answer. The frames are
+        # drawn after the whole row is typeset, so without their own SyncTeX
+        # lines every one of them would answer with the row's LAST day.
+        pos3 = find_word(pdf, "Syllabus")
+        check("found the \\syllabus cell in the PDF", pos3 is not None)
+        if pos3:
+            r3 = synctex_edit(pdf, pos3[0], pos3[1], pos3[2] + 18)
+            check("click on a cell's blank part finds that cell's directive "
+                  f"({BOXGRID_SYLLABUS_LINE}), not the last day of the week",
+                  r3["line"] == BOXGRID_SYLLABUS_LINE, f"got line {r3['line']!r}")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

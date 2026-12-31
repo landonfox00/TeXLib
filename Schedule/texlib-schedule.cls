@@ -261,7 +261,7 @@
 % mode gets a header on every page — the recommended pairing.
 %
 % Layout model: each row is ONE \hbox placed in the main vertical list with
-% \offinterlineskip active, so fixed-height framed cells butt with no gap and a
+% \offinterlineskip active, so framed cells of one height butt with no gap and a
 % row is atomic across page breaks (TeX never breaks inside an \hbox).  The
 % components must NOT meet that \hbox on their raw minipage baselines: a
 % [t][h][*] minipage's baseline sits at its first line, so a cell whose date is
@@ -269,10 +269,18 @@
 % [c]-centred week label rode lower than both, and every row's bounding box
 % absorbed the spread as dead space between rows.  \sched@topalign therefore
 % re-baselines every framed component to one uniform profile — height = the
-% full frame, depth = 0 — so content differences cannot move a frame: tops
-% align, bottoms align, and a row's bounding box is exactly its frames.
+% standard frame, depth = whatever its row has grown past that (0 for most
+% rows) — so content differences cannot move a frame: tops align, bottoms
+% align, and a row's bounding box is exactly its frames.
 % Adjacent cells kern back by \fboxrule so shared vertical borders draw once;
 % the Lua emitter kerns the same amount vertically between rows.
+%
+% Row height: \schedrowh is a MINIMUM.  A cell's height is known only once it is
+% typeset, and every frame in the row needs the tallest one, so a row is built
+% in two steps.  \schedrow and \schedcell typeset the week label and the days
+% into boxes, each on its own grid-file line; \schedrowend then frames them all
+% at the row's height.  Each cell is typeset once (no measuring copy, which
+% would step counters and write tags twice).
 \newlength{\schedcellw}
 \newlength{\schedlabelw}
 \newlength{\schedrowh}
@@ -289,7 +297,7 @@
 \setlength{\schedlabelw}{4.5em}   % WEEK column: outer = 4.5em+2(fboxsep+rule)
                                   % = 51.8pt, matching the `c` column's 52pt
 \setlength{\schedrowh}{\dimexpr4.75em-6pt\relax}
-                                  % cell minipage height: row PITCH (frame +
+                                  % least cell height: row PITCH (frame +
                                   % 2fboxsep+2rules - overlap) = 4.75em+0.4pt,
                                   % the xltabular 4.75em week-parbox + hline
 \setlength{\schedpad}{3pt}        % inner horizontal cell padding: with fboxsep
@@ -300,10 +308,10 @@
                                   % (rule centres 2.9pt apart, as tabularray's)
 
 % \sched@topalign{inner-height}{framed material}: the re-baseliner described
-% above.  The frame's total height is fixed by construction (#1 + fboxsep/rule
-% padding), so raising the box by (total - \ht) pins its TOP at that total
-% above the baseline and its bottom exactly on it: ht = total, dp = 0 for
-% every component, regardless of what the first line inside happens to be.
+% above.  Raising the box by (total - \ht), total = #1 + fboxsep/rule padding,
+% pins its TOP at that total above the baseline, regardless of what the first
+% line inside happens to be.  A frame of inner height #1 then ends exactly on
+% the baseline (dp = 0); a taller one hangs below it by the difference.
 \newsavebox{\sched@box}
 \newcommand{\sched@topalign}[2]{%
 	\sbox{\sched@box}{#2}%
@@ -320,25 +328,84 @@
 		-#1\dimexpr2\fboxsep+\fboxrule\relax)/#1\relax}%
 }
 
-% \schedcell{color}{content}: a fixed-height, full-bleed-colored, framed day
-% cell.  content is set \footnotesize in a top-aligned padded minipage.  The
-% \schedcellinset drop matches where the tabularray cells' first ink starts
-% (4.3pt below the row rule; fboxsep+fboxrule alone leave it at 2.8pt) — same
-% calibration method as the length block above.
+% \sched@hold{color}{material}: set the row's next component aside, with its
+% fill and its grid-file line, for \schedrowend to frame.  Component 1 is the
+% week label, the days follow; the registers are allocated on first use.
+\newcount\sched@held
+\newcount\sched@drawn
+\newlength{\sched@rowinner}
+\newcommand{\sched@hold}[2]{%
+	\advance\sched@held\@ne
+	\ifcsname sched@held@\the\sched@held\endcsname\else
+		\expandafter\newsavebox\csname sched@held@\the\sched@held\endcsname
+	\fi
+	\expandafter\sbox\csname sched@held@\the\sched@held\endcsname{#2}%
+	\expandafter\def\csname sched@fill@\the\sched@held\endcsname{#1}%
+	\expandafter\edef\csname sched@line@\the\sched@held\endcsname{\the\inputlineno}}
+
+% \schedrow{n}: open a row with its WEEK-column cell.  The week number is
+% centered in the standard height, not in a grown row: that is where the
+% tabularray renderer's fixed-height week box puts it.
+\newcommand{\schedrow}[1]{%
+	\sched@held=\z@
+	\setlength{\sched@rowinner}{\schedrowh}%
+	\sched@hold{white}{%
+		\begin{minipage}[t][\schedrowh][c]{\schedlabelw}\centering\textbf{#1}\end{minipage}}}
+
+% \schedcell{color}{content}: a full-bleed-colored day cell.  content is set in
+% a top-aligned padded minipage at its natural height, and the row grows if it
+% has to.  The \schedcellinset drop matches where the tabularray cells' first
+% ink starts (4.3pt below the row rule; fboxsep+fboxrule alone leave it at
+% 2.8pt) — same calibration method as the length block above.
+%
+% The closing kern gives a shallow last line the depth of a \strut, as
+% tabularray does (a \kern, because \endminipage does an \unskip).  That strut
+% may use up the bottom \fboxsep, so the last line sits as far above the rule
+% below it as in the tabularray renderer, and a row grows only when it has to.
 \newlength{\schedcellinset}
 \setlength{\schedcellinset}{1.6pt}
 \newcommand{\schedcell}[2]{%
-	\sched@topalign{\schedrowh}{\fcolorbox{black}{#1}{\hspace{\schedpad}%
-		\begin{minipage}[t][\schedrowh][t]{\dimexpr\schedcellw-2\schedpad\relax}%
+	\sched@hold{#1}{\hspace{\schedpad}%
+		\begin{minipage}[t]{\dimexpr\schedcellw-2\schedpad\relax}%
 			\vspace*{\schedcellinset}%
-			#2%
+			#2\par
+			\ifdim\prevdepth>-\@m\p@ \ifdim\prevdepth<\dp\strutbox
+				\kern\dimexpr\dp\strutbox-\prevdepth\relax
+			\fi\fi
 		\end{minipage}%
-		\hspace{\schedpad}}}}
+		\hspace{\schedpad}}%
+	\sched@fitrow{\csname sched@held@\the\sched@held\endcsname}}
+\newcommand{\sched@fitrow}[1]{%
+	\ifdim\dimexpr\ht#1+\dp#1-\fboxsep\relax>\sched@rowinner
+		\setlength{\sched@rowinner}{\dimexpr\ht#1+\dp#1-\fboxsep\relax}%
+	\fi}
 
-% \schedlabel{n}: the WEEK-column cell (week number, vertically centered).
-\newcommand{\schedlabel}[1]{%
-	\sched@topalign{\schedrowh}{\fcolorbox{black}{white}{%
-		\begin{minipage}[t][\schedrowh][c]{\schedlabelw}\centering\textbf{#1}\end{minipage}}}}
+% \schedrowend: frame the held components at the row's height and place the row.
+% Setting a box's depth changes the frame around it, not its content.  Each
+% frame is drawn under its component's own SyncTeX line, so a click in a cell's
+% blank part finds the same directive as a click on its text (mode 1 is what
+% makes LuaTeX stamp boxes and rules with the forced line).  A grown row's
+% extra height is depth (see \sched@topalign); \prevdepth is reset so that text
+% after the grid keeps the distance it has after a standard row.
+\newcommand{\schedrowend}{%
+	\directlua{tex.set_synctex_mode(1)}%
+	\hbox{%
+		\sched@drawheld{1}\scheddivider
+		\sched@drawn=\@ne
+		\@whilenum\sched@drawn<\sched@held\do{%
+			\advance\sched@drawn\@ne
+			\kern-\fboxrule
+			\sched@drawheld{\the\sched@drawn}}}%
+	\directlua{tex.force_synctex_line(0) tex.set_synctex_mode(0)}%
+	\ifvmode\prevdepth=\z@\fi}
+\newcommand{\sched@drawheld}[1]{%
+	\expandafter\sched@frameheld\csname sched@held@#1\expandafter\endcsname
+		\csname sched@fill@#1\expandafter\endcsname
+		\csname sched@line@#1\endcsname}
+\newcommand{\sched@frameheld}[3]{%
+	\directlua{tex.force_synctex_line(#3)}%
+	\dp#1=\dimexpr\sched@rowinner-\ht#1\relax
+	\sched@topalign{\schedrowh}{\fcolorbox{black}{#2}{\usebox{#1}}}}
 
 % \scheddivider: the doubled vertical rule between the WEEK column and the days
 % (mirrors xltabular's `c ||`).  The two rules are the label's right border and
@@ -372,7 +439,9 @@
 %      ONLY legal breakpoint between rows, so the reserve cannot be sidestepped.
 %   2. DRAW. \topskip is raised to reserve + row height, so every continuation
 %      page's first row starts exactly one header band below the text top —
-%      where tabularray's repeated head ends — and the band itself is painted
+%      where tabularray's repeated head ends (every row has the standard
+%      height; what a grown row adds is depth, which \topskip does not see) —
+%      and the band itself is painted
 %      into that gap by the page style (\sched@drawconthead below). A repeated
 %      running header is PAGINATION DECORATION, so drawing it from the page
 %      style is also the semantically right tagging: page-style material is

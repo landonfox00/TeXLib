@@ -78,6 +78,7 @@ randomized `autoexam`/`quiz` classes are made deterministic here with a fixed
 | schedule | `portrait`          | core | portrait geometry branch |
 | schedule | `month-pages`       | core | per-month tables + boundary-week repeat (multi-page) |
 | schedule | `summer-intensive`  | core | MTWRF daily, 5 day-columns, sub-month term |
+| schedule | `tall-rows`         | core | `box-grid` rows that grow for a day with more than two lines, one of them at the top of page 2 |
 | schedule | `mid-week-start`    | full | term starting mid-week → partial first week |
 | schedule | `recitations`       | full | a recitation column alongside lectures |
 | schedule | `no-quiz`           | full | MWF only, no quiz column (3 cols) |

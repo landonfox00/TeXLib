@@ -1,0 +1,52 @@
+% Scenario: schedule / tall-rows   (tier: core)
+% The box-grid renderer with days that hold more than two lines under the date:
+% a topic that wraps, a \quiz above it, a \note below it. Such a row must grow
+% to its tallest day, with every frame and fill in the row growing along, and
+% weeks whose days all fit must keep the standard height. The grid is one
+% continuous table on two pages: the row that opens page 2 is a tall one, so
+% the repeated day-name header must still sit right above it, and so is the
+% last row, whose text must not run out below the grid.
+\documentclass{schedule}
+
+\metasetup{
+	institution    = {Smoke Test University},
+	instructor     = {Test Instructor},
+	season         = Winter,
+	year           = 2027,
+	course-subject = Math,
+	course-number  = 101,
+	course-title   = {Smoke Test Course},
+	course-section = 1,
+	course-room    = TBD,
+	lecture-days   = MTWRF,
+	lecture-times  = {9:00-11:50am},
+	start-date     = 1-4,
+	end-date       = 3-5,
+	final-date     = 3-5,
+	final-time     = {9:00-11:00am},
+}
+
+\meta{ landscape = true, box-grid = true }
+
+\begin{document}
+\maketitle
+\begin{schedule}
+	\holiday{1-18}{MLK Jr. Day}
+
+	\quiz[date=1-6]
+	\quiz[date=1-20]
+	\note[1-20]{Bring a calculator and a ruler}
+	\quiz[date=2-16]
+	\note[2-16]{Bring a calculator, a ruler, and the signed form}
+	\quiz[date=3-5]
+
+	\syllabus
+	\section{1.1}
+	\section{2.3 Continuity of Piecewise Functions and the Intermediate Value Theorem}
+	\section[4]{2.4 Asymptotes}
+	\section[8]{3.1 Trigonometric Integrals}
+	\section[3]{3.2 Integration of Rational Functions by Partial Fractions}
+	\section[21]{3.3}
+	\section[4]{4.1 Volumes of Solids of Revolution by Cylindrical Shells}
+\end{schedule}
+\end{document}
