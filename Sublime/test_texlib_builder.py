@@ -2803,7 +2803,7 @@ def main():
                       settings=None, publish_name="",
                       accessible_build=False, tagged_present=False,
                       instructor="Landon Fox", coded_suffix="",
-                      tagged_copied=None):
+                      tagged_copied=None, test_build=False):
         d = tempfile.mkdtemp(prefix="texlib_pub_")
         with open(os.path.join(d, base + ".pdf"), "wb") as fh:
             fh.write(b"%PDF-1.5 normal")
@@ -2828,6 +2828,10 @@ def main():
                                  if tagged_copied is None else tagged_copied)
         if settings is not None:
             b.builder_settings = settings
+        # This folder is temporary, which is what a test build is. Every case but
+        # the test-build ones has it stand in for a course folder.
+        if not test_build:
+            b._test_build_reason = lambda folder: ""
         shortcuts, clips = [], []
         b._make_desktop_shortcut = lambda label, target: (
             shortcuts.append((label, os.path.basename(target))) or True)
@@ -2913,6 +2917,75 @@ def main():
     check("publish: disabled -> only source PDF, sidecar still consumed",
           pdfs == ["doc.pdf"]
           and not os.path.exists(os.path.join(d, "doc.pubmeta")), pdfs)
+
+    # A test build: the copies are made beside it, and the desktop and clipboard
+    # stay as they were. The shortcut is named for the course and term, so a
+    # scratch copy of a real course used to take over the real shortcut.
+    d, pdfs, shortcuts, clips, disp = _publish_case(
+        "schedule", "schedule", "Tentative Schedule", "Schedule",
+        "Math 182", "5802", "Winter 2027", coded_suffix="Schedule",
+        test_build=True)
+    check("publish (test build): no desktop shortcut", shortcuts == [], shortcuts)
+    check("publish (test build): clipboard left alone", clips == [], clips)
+    check("publish (test build): copies still made beside the source",
+          pdfs == ["MATH 182.5802_Winter 2027_Fox_Schedule.pdf",
+                   "Tentative Schedule.pdf", "schedule.pdf"], pdfs)
+    check("publish (test build): says the shortcut was left alone, and why",
+          "shortcut and clipboard left alone (built in a temporary folder)"
+          in disp, repr(disp))
+
+    # Which folders count. A folder that is neither is made by pointing every
+    # temporary-folder variable somewhere else for the length of the check.
+    reason = TexlibBuilder._test_build_reason
+    root = tempfile.mkdtemp(prefix="texlib_where_")
+    fake_temp = os.path.join(root, "Temp")
+    course = os.path.join(root, "Teaching", "Math 182", "Winter 27", "Schedule")
+    lookalike = os.path.join(root, "Temp files", "Schedule")
+    checkout = os.path.join(root, "TeXLib")
+    example = os.path.join(checkout, "examples", "templates", "Schedule")
+    scenario = os.path.join(checkout, "tests", "scenarios", "schedule")
+    module = os.path.join(checkout, "Schedule")
+    own_examples = os.path.join(root, "Teaching", "examples", "Schedule")
+    for folder in (os.path.join(fake_temp, "copy", "Schedule"), course, lookalike,
+                   example, scenario, module, own_examples):
+        os.makedirs(folder)
+    with open(os.path.join(checkout, "texlib-corepkg.sty"), "w") as fh:
+        fh.write("")
+    names = ("TMPDIR", "TEMP", "TMP", "LOCALAPPDATA")
+    saved_env = {n: os.environ.pop(n, None) for n in names}
+    saved_tempdir = tempfile.tempdir
+    try:
+        tempfile.tempdir = fake_temp
+        check("test build: a copy in a temporary folder",
+              "temporary" in reason(os.path.join(fake_temp, "copy", "Schedule")))
+        check("test build: the temporary folder itself",
+              "temporary" in reason(fake_temp))
+        check("test build: a course folder is not one", reason(course) == "",
+              reason(course))
+        check("test build: a sibling whose name starts the same is not one",
+              reason(lookalike) == "", reason(lookalike))
+        check("test build: TeXLib's own examples", "own examples" in reason(example))
+        check("test build: TeXLib's own tests", "own examples" in reason(scenario))
+        check("test build: elsewhere in a checkout is not one",
+              reason(module) == "", reason(module))
+        check("test build: an examples folder outside a checkout is not one",
+              reason(own_examples) == "", reason(own_examples))
+        os.environ["TEMP"] = os.path.join(root, "Teaching")
+        check("test build: a TEMP set apart from the default counts too",
+              "temporary" in reason(course))
+        os.environ["TEMP"] = os.path.splitdrive(root)[0] + os.sep
+        check("test build: TEMP at a drive root does not claim the drive",
+              reason(course) == "", reason(course))
+        os.environ["TEMP"] = "."
+        check("test build: a relative TEMP is ignored", reason(course) == "",
+              reason(course))
+    finally:
+        tempfile.tempdir = saved_tempdir
+        for n in names:
+            os.environ.pop(n, None)
+            if saved_env[n] is not None:
+                os.environ[n] = saved_env[n]
+        shutil.rmtree(root, ignore_errors=True)
 
     # Publish source selection. The shareable copies are the files that go up to
     # WebCampus, so an accessible build publishes its TAGGED half -- an untagged

@@ -410,6 +410,7 @@ STATE_NOISE_RE = re.compile(r"^\\abx@aux@read@bbl")
 # a generic <kind>.pdf) and, on Windows,
 # a desktop shortcut. Enabled by default; toggle via builder_settings in
 # LaTeXTools.sublime-settings or the env override (0/false/no/off = disabled).
+# A test build never touches the shortcut or the clipboard (_test_build_reason).
 PUBLISH_SETTING      = "publish_shareable_copies"
 PUBLISH_ENV          = "TEXLIB_PUBLISH"
 PUBLISH_CLIP_SETTING = "copy_published_path_to_clipboard"
@@ -3839,6 +3840,9 @@ class TexlibBuildCore:
         never litters; a no-op for every non-publishable build. Disabling publish
         (builder_settings / env) still consumes the sidecar but skips the copies.
 
+        A test build (_test_build_reason) makes the copies beside its source and
+        leaves the desktop and the clipboard alone.
+
         On an accessible build the copies are cloned from the TAGGED PDF -- see
         _publish_source_pdf for why the LMS-bound files get that half.
         """
@@ -3887,16 +3891,57 @@ class TexlibBuildCore:
             if self._copy_pdf(pdf, generic_pdf):
                 made.append(os.path.basename(generic_pdf))
         extra = ""
-        if noun:
+        test_build = self._test_build_reason(tex_dir)
+        if test_build:
+            extra = f"; desktop shortcut and clipboard left alone ({test_build})"
+        elif noun:
             label = f"{course} {term} {noun}"
             if self._make_desktop_shortcut(label, coded_pdf):
                 extra = f'; desktop shortcut "{label}"'
         # QOL: leave the shareable path on the clipboard, ready to paste into the
         # LMS. Only fires on a publish (not every build), so it's not intrusive.
-        if self._clipboard_enabled():
+        if not test_build and self._clipboard_enabled():
             self._copy_to_clipboard(coded_pdf)
         if made:
             self.display("TeXLib: published " + ", ".join(made) + extra + ".\n")
+
+    @staticmethod
+    def _test_build_reason(tex_dir):
+        """Why a document in `tex_dir` is a test build; "" when it is not one.
+
+        The shortcut is named for its course and term, not for the folder the
+        document sits in, so building a scratch copy of a real course repoints
+        the instructor's shortcut at the copy. Two places never hold the real
+        course: a temporary folder, and the examples/ and tests/ trees of a
+        TeXLib checkout (a worktree included), whose sample courses share their
+        names with real ones.
+        """
+        def real(path):
+            return os.path.normcase(os.path.realpath(path))
+
+        here = real(tex_dir)
+        temps = [tempfile.gettempdir()]
+        temps += [os.environ.get(v, "") for v in ("TMPDIR", "TEMP", "TMP")]
+        if os.environ.get("LOCALAPPDATA"):
+            temps.append(os.path.join(os.environ["LOCALAPPDATA"], "Temp"))
+        for temp in temps:
+            # A relative value would resolve against the document's own folder,
+            # and a drive root would claim every document on the drive.
+            if not temp or not os.path.isabs(temp):
+                continue
+            temp = real(temp)
+            if os.path.dirname(temp) == temp:
+                continue
+            if here == temp or here.startswith(temp + os.sep):
+                return "built in a temporary folder"
+        folder = here
+        while os.path.dirname(folder) != folder:
+            parent = os.path.dirname(folder)
+            if os.path.basename(folder) in ("examples", "tests") \
+                    and os.path.isfile(os.path.join(parent, "texlib-corepkg.sty")):
+                return "one of TeXLib's own examples or tests"
+            folder = parent
+        return ""
 
     def _publish_source_pdf(self, base_path):
         """Which PDF the shareable copies are cloned from; None if there is none.

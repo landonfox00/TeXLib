@@ -604,6 +604,14 @@ All notable changes to TeXLib are recorded here. The format follows [Keep a Chan
   `\solutions` is unchanged. `test_engine_correctness.py` builds such an exam
   and counts both in each copy.
 
+- **A test build no longer takes over the desktop shortcut to a real schedule
+  or syllabus.** The shortcut in `Course Materials` is named for the course and
+  term, so building a scratch copy of a course repointed the real shortcut at
+  the copy and put the copy's path on the clipboard. A document in a temporary
+  folder, or in the `examples/` or `tests/` folder of a TeXLib checkout, now
+  leaves both alone, and the build says so. The shareable PDFs are still made
+  beside the source.
+
 - **A `\problem[...]` points list was checked against `\ppart` alone.** A
   bank written with the exam class's own `\part[n]` logged "has 0 part(s) but
   3 point value(s) given" for every multi-part problem, which buried any
