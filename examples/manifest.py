@@ -286,6 +286,14 @@ EXAMPLES = [
             absent=["EXCHECKMARK", "Check your answer"],
             note="The review's bank with check-answers = false as a class "
                  "option: the prompts the bank carries are not printed."),
+    Example("examples/fixtures/Schedule", "quiz-canceled.tex", "fixture", _FIXTURE,
+            expect=["Quiz 3 (canceled)", "Quiz 5 (canceled)"],
+            absent=["Quiz 2 (canceled)", "Quiz 4 (canceled)"],
+            note="\\quizcanceled draws a line through the title, which a "
+                 "screen reader does not announce, so the class adds the word "
+                 "as text that is not painted. The tagged build runs the "
+                 "box-grid renderer, the plain one tabularray; both must have "
+                 "the word, on the canceled quizzes only."),
     Example("examples/fixtures/MathML", "nth-root-mathml.tex", "fixture", _FIXTURE,
             expect=["RADPRODUCTMARK", "RADQUOTIENTMARK", "RADCANCELMARK",
                     "RADEXPONENTMARK"],

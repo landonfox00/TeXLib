@@ -557,19 +557,18 @@ end
 -- ============================================================================
 -- MANUAL QUIZ COMMAND (Refactored for Key-Values)
 -- ============================================================================
+-- The next quiz number, or the one forced with id=. Either way the count goes
+-- on from it, so no later quiz repeats the number.
+function L_take_quiz_number(forced)
+	local id = tonumber(forced) or cnt_quiz + 1
+	if id > cnt_quiz then cnt_quiz = id end
+	return id
+end
+
 function L_quiz(options_in)
 	-- Parse options (e.g., "date=1-21, id=5")
 	local opts = parse_keyval(options_in)
-
-	-- Handle ID: If not provided, auto-increment
-	local id = tonumber(opts.id)
-	if not id then
-		cnt_quiz = cnt_quiz + 1
-		id = cnt_quiz
-	else
-		-- If user forces an ID, ensure future auto-quizzes don't duplicate it
-		if id > cnt_quiz then cnt_quiz = id end
-	end
+	local id = L_take_quiz_number(opts.id)
 
 	-- Create Event
 	local evt = NewEvent("Quiz", "Quiz " .. id, 0, id)
@@ -594,6 +593,44 @@ function L_quiz(options_in)
 	-- Append manually
 	cell:append({ event_ref = evt, duration = 0 }, "top")
 	tag_cell_source(cell, evt.source_line)
+end
+
+-- ============================================================================
+-- CANCELED QUIZ COMMAND
+-- ============================================================================
+-- Same options as \quiz. The title stays on the day, struck through, and the
+-- quiz keeps its number. The cell gets no quiz color, no quiz flag and no
+-- quiz_id: apart from the title it is an ordinary day, and the .schedmeta
+-- sidecar must not read it as a live quiz.
+--
+-- On a quiz-days weekday the canceled quiz stands in for that week's automatic
+-- one, and automatic quizzes are numbered in date order while rendering. Its
+-- number has to wait for its turn there: taken here, it would come before every
+-- automatic quiz earlier in the term. On any other day it is numbered at once,
+-- as \quiz is.
+function L_quiz_canceled(options_in)
+	local opts = parse_keyval(options_in)
+	local evt = NewEvent("CanceledQuiz", "Quiz", 0)
+	evt.source_line = tex.inputlineno
+	evt.forced_id = opts.id
+
+	local target = cursor_date
+	if opts.date then target = L_parse_smart_date(opts.date) end
+
+	if not (target and quiz_idx_map[target:weekday()]) then
+		L_number_canceled_quiz(evt)
+	end
+	if not target then return end
+
+	local cap = L_get_cap(target); if cap==0 then cap=1.0 end
+	local cell = calendar_mgr:get_cell(target, cap)
+	cell:append({ event_ref = evt, duration = 0 }, "top")
+	tag_cell_source(cell, evt.source_line)
+end
+
+function L_number_canceled_quiz(evt)
+	evt.id = L_take_quiz_number(evt.forced_id)
+	evt.name = "Quiz " .. evt.id
 end
 
 -- ============================================================================
@@ -762,7 +799,8 @@ end
 -- quiz by its number.  Shift the term by a day and every id is unchanged, which
 -- is what lets a consumer MOVE an existing event instead of orphaning it and
 -- creating a duplicate.  Continuation days of a multi-day topic take a "~N"
--- suffix and carry cont=1.
+-- suffix and carry cont=1.  A \quizcanceled quiz is kind=canceled-quiz, with
+-- "(canceled)" in its title: never kind=quiz, which a consumer schedules.
 
 function schedmeta_records()
 	if not calendar_mgr or not calendar_mgr.cells then return {} end
@@ -819,6 +857,18 @@ function schedmeta_records()
 			-- number comes off the cell (set by both quiz paths), not an event.
 			if cell.flags.quiz and cell.quiz_id then
 				add("quiz-" .. cell.quiz_id, "quiz", cell, "Quiz " .. cell.quiz_id)
+			end
+
+			-- A canceled quiz has a kind of its own, so a consumer that acts on
+			-- kind=quiz leaves it alone, and the title says it is canceled for
+			-- one that ignores kinds. (id 0: past the last rendered week, so it
+			-- was never numbered.)
+			for _, item in ipairs(cell.layers.top or {}) do
+				local evt = (type(item) == "table") and item.event_ref or nil
+				if evt and evt.type == "CanceledQuiz" and evt.id ~= 0 then
+					add("canceled-quiz-" .. evt.id, "canceled-quiz", cell,
+					    evt.name .. " (canceled)")
+				end
 			end
 
 			for _, item in ipairs(cell.layers.middle or {}) do
@@ -947,6 +997,17 @@ function render_grid(month_pages, box_grid)
 			local cell = calendar_mgr:get_cell(cell_date, cap)
 
 			if quiz_idx_map[day_idx] then
+				-- \quizcanceled on this date takes the week's quiz number and its
+				-- place, whatever else would have suppressed the automatic quiz.
+				local canceled_exists = false
+				for _, item in ipairs(cell.layers.top) do
+					local evt = type(item) == "table" and item.event_ref
+					if evt and evt.type == "CanceledQuiz" then
+						canceled_exists = true
+						if evt.id == 0 then L_number_canceled_quiz(evt) end
+					end
+				end
+
 				local is_after_end = false
 				if course_end_date and course_end_date.time then
 					if cell_date:to_key() > course_end_date:to_key() then is_after_end = true end
@@ -960,7 +1021,7 @@ function render_grid(month_pages, box_grid)
 				-- opt-outs for a single day / a whole exam week.
 				if not is_after_end and not cell.flags.holiday and not cell.flags.canceled
 					and not cell.flags.no_auto_quiz and not cell.flags.exam then
-					local manual_exists = false
+					local manual_exists = canceled_exists
 					for _, layer in pairs(cell.layers) do
 						for _, item in ipairs(layer) do
 							if type(item)=="table" and item.event_ref and item.event_ref.type == "Quiz" then manual_exists = true end

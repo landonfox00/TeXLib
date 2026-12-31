@@ -239,6 +239,39 @@
 
 \ExplSyntaxOff
 
+% ------------------------------------------------------------------------------
+% Canceled-quiz title (both renderers)
+% ------------------------------------------------------------------------------
+% \schedcanceled{Quiz 2}: the title in bold with a line through it, and the word
+% "(canceled)" after it as text that is never painted. calendar.lua writes it
+% into the grid file for \quizcanceled.
+%
+% The line is drawn word by word, with a rule across each gap, so a title that
+% wraps is struck on every line. That is all a strikeout package would add here,
+% and the schedule needs no other package for it.
+\newsavebox{\sched@strikebox}
+\newcommand{\schedcanceled}[1]{%
+	\leavevmode
+	{\bfseries\sched@strikewords#1 \@nil\sched@unpainted{(canceled)}}}
+\def\sched@strikewords#1 #2\@nil{%
+	\sbox{\sched@strikebox}{#1}%
+	\hbox to\wd\sched@strikebox{\rlap{\usebox{\sched@strikebox}}\sched@strike\hfill}%
+	\ifblank{#2}{}{\sched@strikegap\sched@strikewords#2\@nil}}
+\newcommand{\sched@strike}{%
+	\leaders\hrule height\dimexpr0.6ex+0.3pt\relax depth\dimexpr0.3pt-0.6ex\relax}
+% The rule replaces the space between two words, so a space character is set
+% beside it: without one, copied text and a screen reader get "Quiz2".
+\newcommand{\sched@strikegap}{%
+	\rlap{\char32}%
+	\sched@strike\hskip\fontdimen2\font plus\fontdimen3\font minus\fontdimen4\font}
+
+% A line through text says nothing aloud, and not every reader honors
+% /ActualText, so the word is real text in PDF rendering mode 3 (neither filled
+% nor stroked). It takes no room, and \tiny keeps it inside the day's own cell.
+\newcommand{\sched@unpainted}[1]{%
+	\nobreak\rlap{\tiny
+		\pdfextension literal direct{3 Tr}\char32 #1\pdfextension literal direct{0 Tr}}}
+
 % ==============================================================================
 % 6. BOX-GRID RENDERER (opt-in: box-grid = true)
 % ==============================================================================
@@ -493,6 +526,10 @@
 	}
 	\NewDocumentCommand{\quiz}{ O{} }{
 		\directlua{ L_quiz("\luaescapestring{##1}") }
+	}
+	% Same options as \quiz: the title stays, struck through, with no quiz color.
+	\NewDocumentCommand{\quizcanceled}{ O{} }{
+		\directlua{ L_quiz_canceled("\luaescapestring{##1}") }
 	}
 	\NewDocumentCommand{\note}{ o m }{
 		\directlua{ L_meta("\luaescapestring{##2}",

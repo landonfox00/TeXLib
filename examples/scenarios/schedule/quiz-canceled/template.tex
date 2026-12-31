@@ -1,0 +1,54 @@
+% Scenario: schedule / quiz-canceled   (tier: core)
+% \quizcanceled with quizzes placed by hand (no quiz-days), under the default
+% tabularray renderer. Quiz 2 stays on its day, struck through, in a cell with
+% no quiz color, and the \quiz after it is Quiz 3 with no id= given. The
+% canceled day carries a topic long enough to wrap, whose text must not be
+% struck. A second canceled quiz takes a number from id=, and the quiz after it
+% counts on from there.
+\documentclass{schedule}
+
+\metasetup{
+	institution    = {Smoke Test University},
+	instructor     = {Test Instructor},
+	season         = Summer,
+	year           = 2026,
+	course-subject = Math,
+	course-number  = 101,
+	course-title   = {Smoke Test Course},
+	course-section = 1,
+	course-room    = TBD,
+	lecture-days   = MTWRF,
+	lecture-times  = {9:00-9:50am},
+	start-date     = 6-1,
+	end-date       = 6-26,
+	final-date     = 6-26,
+	final-time     = {9:45-11:45am},
+}
+
+\meta{ landscape = true }
+
+\begin{document}
+\maketitle
+\begin{schedule}
+	\quiz[date=6-3]
+	\quizcanceled[date=6-10]
+	\quiz[date=6-12]
+	\quizcanceled[date=6-16, id=5]
+	\quiz[date=6-18]
+
+	\syllabus
+	\section{1.1 Sets}
+	\section{1.2 Functions}
+	\section{1.3 Graphs}
+	\section{1.4 Lines}
+	\section{2.1 Limits}
+	\section{2.2 Limit Laws}
+	\section{2.3 Continuity of Piecewise Functions and the Intermediate Value Theorem}
+	\section{2.4 Asymptotes}
+	\section{2.5 Derivatives}
+	\section[2]{3.1 The Chain Rule}
+	\section{3.2 Related Rates}
+	\section{3.3 Optimization}
+	\finalreview
+\end{schedule}
+\end{document}
