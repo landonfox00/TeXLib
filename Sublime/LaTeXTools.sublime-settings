@@ -35,6 +35,8 @@
 		// <noun>" shortcut in the desktop's "Course Materials" folder, and puts
 		// the shareable path on the clipboard. Both default ON; uncomment to
 		// disable (env TEXLIB_PUBLISH / TEXLIB_PUBLISH_CLIPBOARD also work).
+		// A copy built in a temporary folder, or one of TeXLib's own examples,
+		// never touches the shortcut or the clipboard.
 		// "publish_shareable_copies" : false,
 		// "copy_published_path_to_clipboard" : false,
 	},
